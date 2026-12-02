@@ -1,0 +1,32 @@
+# 데이터셋 (원본 이미지 재배포 금지, 대용량)
+fashion_dataset/
+
+# 학습 산출물 (대용량)
+*.pt
+*.pth
+*.ckpt
+checkpoints/
+outputs/**/*.pt
+wandb/
+runs/
+
+# 비밀 정보 (VLM API 키 등)
+.env
+.env.*
+!.env.example
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
