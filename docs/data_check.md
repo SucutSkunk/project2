@@ -56,24 +56,26 @@ Test는 봉인 상태이므로, test 행은 ID 비교와 `class_counts.csv`의 �
 - 모든 이미지가 이미 Crop됨 (`crop_applied=1`), `image_source`는 모두 `url`
   - 이 Crop은 검출 결과로 잘라낸 영역이라 부정확할 수 있습니다 (출처: 데이터셋 안내 `fashion_dataset/README.md`. 직접 확인한 사실은 아님). 의류 잘림, 배경, 착용 사진의 오류 사례는 STEP 6에서 분석합니다.
 - 상품 설명과 검출 점수는 운영자용으로 분리되어 `metadata.csv`에 없습니다 (출처: `fashion_dataset/README.md`). 잘림 여부는 이미지를 직접 보거나 크기·비율 같은 메타데이터로 판단해야 합니다.
-- 상품당 이미지: 2장인 상품 5,347개, 1장인 상품 2,148개
-- 이미지 크기 (전체 분할 메타데이터 값):
-  - 너비 52~384px, 중앙값 191
+아래 통계는 **train/val 행만** 사용했습니다 (이미지 10,245장, 상품 5,996개, 메타데이터 값만 사용). 처음에는 test 행을 포함해 계산했으나 격리 규칙에 따라 다시 계산했습니다 (`decisions.md` 2026-12-02 기록).
+
+- 상품당 이미지: 2장인 상품 4,249개, 1장인 상품 1,747개
+- 이미지 크기:
+  - 너비 63~384px, 중앙값 189
   - 높이 79~384px, 중앙값 384
   - 가로/세로 비율 0.20~2.04, 중앙값 0.57 (세로로 긴 이미지가 많음)
 
-subcategory별 이미지 수 (전체 분할 합계, 31개):
+subcategory별 이미지 수 (train/val 합계, 31개):
 
 | 클래스 | subcategory (이미지 수) |
 |---|---|
-| dress | casual_and_day_dresses 448, cocktail_dresses 482, gowns 381, maxi_and_long_dresses 440, mini_and_short_dresses 431, prom_and_formal_dresses 433 |
-| jacket | blazers_and_suit_jackets 341, casual_jackets 591, denim_jackets 204, fur_jackets 174, leather_jackets 515, padded_and_down_jackets 270, waistcoats_and_gilets 353 |
-| pants | cargo_pants 78, cropped_pants 438, full_length_pants 290, harem_pants 89, leggings 486, skinny_pants 348, straight-leg_pants 321, wide-leg_and_palazzo_pants 463 |
-| skirt | knee_length_skirts 874, maxi_skirts 547, mid_length_skirts 754, mini_skirts 579 |
-| top | blouses 430, long_sleeved_tops 479, shirts 376, short_sleeve_tops 476, sleeveless_and_tank_tops 398, t-shirts 353 |
+| dress | casual_and_day_dresses 351, cocktail_dresses 383, gowns 324, maxi_and_long_dresses 343, mini_and_short_dresses 335, prom_and_formal_dresses 346 |
+| jacket | blazers_and_suit_jackets 279, casual_jackets 459, denim_jackets 163, fur_jackets 130, leather_jackets 409, padded_and_down_jackets 225, waistcoats_and_gilets 281 |
+| pants | cargo_pants 70, cropped_pants 360, full_length_pants 228, harem_pants 73, leggings 371, skinny_pants 293, straight-leg_pants 254, wide-leg_and_palazzo_pants 361 |
+| skirt | knee_length_skirts 697, maxi_skirts 446, mid_length_skirts 587, mini_skirts 466 |
+| top | blouses 348, long_sleeved_tops 411, shirts 292, short_sleeve_tops 378, sleeveless_and_tank_tops 321, t-shirts 261 |
 
-- `cargo_pants`(78장)와 `harem_pants`(89장)는 표본이 적어 세부 유형별 성능을 해석할 때 주의가 필요합니다.
-- 위 집계는 test 행을 포함한 메타데이터 값입니다. 이미지 내용은 보지 않았습니다. 이후 EDA는 train/val만 사용합니다.
+- `cargo_pants`(70장)와 `harem_pants`(73장)는 표본이 적어 세부 유형별 성능을 해석할 때 주의가 필요합니다.
+- 이 절의 앞부분(파일 누락, `image_id` 중복, 폴더·`split` 불일치, `crop_applied`/`image_source`)은 test 행을 포함한 메타데이터 무결성 확인입니다. 이미지 내용은 보지 않았습니다. 허용 범위에 넣을지는 아직 정하지 않았습니다.
 
 ## 4. EDA 결과 (STEP 2)
 
