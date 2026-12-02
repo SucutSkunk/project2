@@ -6,9 +6,11 @@ fashion_dataset/
 *.pth
 *.ckpt
 checkpoints/
-outputs/**/*.pt
+
+# 데이터셋 사진이 들어간 그림 (이미지 그리드, 오분류 사례, VLM 입력). Public 저장소 재배포 방지
+outputs/samples/
 wandb/
-runs/
+/runs/
 
 # 비밀 정보 (VLM API 키 등)
 .env

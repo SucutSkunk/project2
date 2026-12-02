@@ -1,0 +1,4 @@
+pandas==3.1.2
+
+# STEP 4 전에 설치 (RTX 5060은 CUDA 12.8 이상 빌드 필요)
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128

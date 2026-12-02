@@ -93,5 +93,11 @@ Test(`split == "test"`, `images/test/`)는 최종 평가 전까지 **봉인** �
 ## 환경
 
 - GPU: NVIDIA GeForce RTX 5060 Laptop (8GB)
-- Python 3.14.7 설치됨, `torch`·`pandas`는 아직 없음
-- TODO: 가상환경·패키지 버전, 프로젝트 구조, 실행 명령어 확정 후 기록
+- Python 3.14.7, 가상환경 `.venv` (`.\.venv\Scripts\python.exe`). 패키지는 `requirements.txt`
+  - 설치됨: pandas 3.1.2 / torch는 STEP 4 전에 CUDA 12.8 빌드로 설치
+- 구조:
+  - `src/`: 라이브러리 코드 (`data.py`: metadata 로딩, test는 `include_test=True`일 때만)
+  - `scripts/`: 실행 스크립트. 저장소 루트에서 `python -m scripts.<name>`으로 실행
+  - `scripts/final_test.py`: test를 읽는 유일한 스크립트
+  - `configs/`: 실험 설정(json) / `outputs/runs/<run_id>/`: 실험별 로그·지표·그림
+  - `outputs/figures/`: 사진이 없는 그림만 커밋 / `outputs/samples/`: 데이터셋 사진이 들어간 그림 (Git 제외)
