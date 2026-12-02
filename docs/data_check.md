@@ -54,7 +54,7 @@ Test는 봉인 상태이므로, test 행은 ID 비교와 `class_counts.csv`의 �
 - `product_id`/`group_id`가 여러 분할에 걸친 경우 0건
 - Val 1,722장은 모두 원본 train에서 분리됨 (`original_split=train`)
 - 모든 이미지가 이미 Crop됨 (`crop_applied=1`), `image_source`는 모두 `url`
-  - 이 Crop은 검출 결과로 잘라낸 영역이라 부정확할 수 있습니다 (출처: `fashion_dataset/README.md`, 튜터 제공. 직접 확인한 사실은 아님). 의류 잘림, 배경, 착용 사진의 오류 사례는 STEP 6에서 분석합니다.
+  - 이 Crop은 검출 결과로 잘라낸 영역이라 부정확할 수 있습니다 (출처: 데이터셋 안내 `fashion_dataset/README.md`. 직접 확인한 사실은 아님). 의류 잘림, 배경, 착용 사진의 오류 사례는 STEP 6에서 분석합니다.
 - 상품 설명과 검출 점수는 운영자용으로 분리되어 `metadata.csv`에 없습니다 (출처: `fashion_dataset/README.md`). 잘림 여부는 이미지를 직접 보거나 크기·비율 같은 메타데이터로 판단해야 합니다.
 - 상품당 이미지: 2장인 상품 5,347개, 1장인 상품 2,148개
 - 이미지 크기 (전체 분할 메타데이터 값):
