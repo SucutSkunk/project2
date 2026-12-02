@@ -50,12 +50,13 @@ Test는 봉인 상태이므로, test 행은 ID 비교와 `class_counts.csv`의 �
 
 ## 3. 점검 결과 (2026-12-02, 메타데이터 기준)
 
-- 파일 누락 0건, `image_id` 중복 0건, `image_path`의 폴더와 `split` 불일치 0건
+- 파일 누락 0건, `image_id` 중복 0건, `image_path`의 폴더와 `split` 불일치 0건 (test 포함 전체 분할. CLAUDE.md의 허용 항목인 메타데이터 무결성 점검)
 - `product_id`/`group_id`가 여러 분할에 걸친 경우 0건
 - Val 1,722장은 모두 원본 train에서 분리됨 (`original_split=train`)
-- 모든 이미지가 이미 Crop됨 (`crop_applied=1`), `image_source`는 모두 `url`
+- train/val 10,245장 모두 이미 Crop됨 (`crop_applied=1`), `image_source`는 모두 `url` (train/val 행만 집계)
   - 이 Crop은 검출 결과로 잘라낸 영역이라 부정확할 수 있습니다 (출처: 데이터셋 안내 `fashion_dataset/README.md`. 직접 확인한 사실은 아님). 의류 잘림, 배경, 착용 사진의 오류 사례는 STEP 6에서 분석합니다.
 - 상품 설명과 검출 점수는 운영자용으로 분리되어 `metadata.csv`에 없습니다 (출처: `fashion_dataset/README.md`). 잘림 여부는 이미지를 직접 보거나 크기·비율 같은 메타데이터로 판단해야 합니다.
+
 아래 통계는 **train/val 행만** 사용했습니다 (이미지 10,245장, 상품 5,996개, 메타데이터 값만 사용). 처음에는 test 행을 포함해 계산했으나 격리 규칙에 따라 다시 계산했습니다 (`decisions.md` 2026-12-02 기록).
 
 - 상품당 이미지: 2장인 상품 4,249개, 1장인 상품 1,747개
@@ -75,7 +76,7 @@ subcategory별 이미지 수 (train/val 합계, 31개):
 | top | blouses 348, long_sleeved_tops 411, shirts 292, short_sleeve_tops 378, sleeveless_and_tank_tops 321, t-shirts 261 |
 
 - `cargo_pants`(70장)와 `harem_pants`(73장)는 표본이 적어 세부 유형별 성능을 해석할 때 주의가 필요합니다.
-- 이 절의 앞부분(파일 누락, `image_id` 중복, 폴더·`split` 불일치, `crop_applied`/`image_source`)은 test 행을 포함한 메타데이터 무결성 확인입니다. 이미지 내용은 보지 않았습니다. 허용 범위에 넣을지는 아직 정하지 않았습니다.
+- 이 절에서 test 행을 포함한 항목은 파일 누락·`image_id` 중복·폴더와 `split` 불일치, 분할 간 ID 겹침뿐이며, 모두 CLAUDE.md의 허용 범위입니다. 이미지 내용은 보지 않았습니다.
 
 ## 4. EDA 결과 (STEP 2)
 

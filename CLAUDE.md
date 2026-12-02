@@ -43,6 +43,7 @@ Test(`split == "test"`, `images/test/`)는 최종 평가 전까지 **봉인** �
 허용:
 - `class_counts.csv`에 이미 있는 test 이미지·상품 수 인용
 - 분할 간 `product_id`/`group_id` 겹침 여부 점검 (ID만 비교, 이미지 내용은 보지 않음)
+- 메타데이터 무결성 점검: 파일 존재 여부, `image_id` 중복, `image_path` 폴더와 `split` 일치 (이미지 내용과 속성 분포 통계는 제외)
 
 코드 작성 규칙:
 - 데이터 로딩 함수는 기본값으로 train/val만 반환합니다. test는 `include_test=True` 같은 명시적 인자로만 불러옵니다.
