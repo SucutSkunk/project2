@@ -1,6 +1,72 @@
 """STEP 3: 전처리와 증강.
 
-- 공통: 비율 유지 Resize + Padding → 224×224, ResNet18_Weights.DEFAULT의 mean/std만 사용 (CenterCrop 금지)
+- 공통: 비율 유지 Resize(긴 변 224) + 가운데 흰색 Padding → 224×224
+  - ResNet18_Weights.DEFAULT에서는 mean/std만 가져옴. CenterCrop 금지 (밑단·목선 손실, 1장 1강)
+  - Padding 색 흰색(255): Padding이 붙는 가장자리 밝기 중앙값 215.6 → 경계가 가장 덜 도드라짐
+    (근거: scripts/padding_check.py, decisions.md 2026-12-03)
 - Train 전용 증강: HorizontalFlip, 약한 ColorJitter
-- Val/Test: 고정 전처리
+  - 증강을 Padding보다 먼저 적용합니다. ColorJitter를 Padding 뒤에 두면 여백도 밝기가 바뀌어
+    흰색이 아니게 되고, 여백 색이 이미지마다 달라집니다.
+- Val/Test: 고정 전처리 (증강 없음)
 """
+from torchvision import transforms
+from torchvision.models import ResNet18_Weights
+from torchvision.transforms import functional as F
+from PIL import Image
+
+SIZE = 224
+PAD_FILL = (255, 255, 255)
+_meta = ResNet18_Weights.DEFAULT.transforms()
+IMAGENET_MEAN = list(_meta.mean)  # [0.485, 0.456, 0.406]
+IMAGENET_STD = list(_meta.std)    # [0.229, 0.224, 0.225]
+
+# 기본 증강 설정. config로 덮어쓸 수 있고, 실험마다 바꾼 값을 기록합니다.
+DEFAULT_AUG = {
+    "hflip_p": 0.5,
+    "color_jitter": {"brightness": 0.1, "contrast": 0.1, "saturation": 0.1, "hue": 0.0},
+}
+
+
+class ResizePad:
+    """긴 변을 size에 맞춰 비율 유지 축소 후, 남는 쪽을 가운데 정렬로 채웁니다. 이미지는 잘리지 않습니다."""
+
+    def __init__(self, size: int = SIZE, fill=PAD_FILL):
+        self.size = size
+        self.fill = fill
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        w, h = img.size
+        s = self.size / max(w, h)
+        nw, nh = max(1, round(w * s)), max(1, round(h * s))
+        img = img.resize((nw, nh), Image.BILINEAR)
+        left, top = (self.size - nw) // 2, (self.size - nh) // 2
+        return F.pad(img, [left, top, self.size - nw - left, self.size - nh - top], fill=self.fill)
+
+    def __repr__(self) -> str:
+        return f"ResizePad(size={self.size}, fill={self.fill})"
+
+
+def build_transform(train: bool, aug: dict | None = None) -> transforms.Compose:
+    """train=True면 증강 포함. aug=None이면 DEFAULT_AUG."""
+    steps = []
+    if train:
+        aug = DEFAULT_AUG if aug is None else aug
+        if aug.get("hflip_p", 0) > 0:
+            steps.append(transforms.RandomHorizontalFlip(aug["hflip_p"]))
+        if aug.get("color_jitter"):
+            steps.append(transforms.ColorJitter(**aug["color_jitter"]))
+    steps += [
+        ResizePad(SIZE, PAD_FILL),
+        transforms.ToTensor(),
+        transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
+    ]
+    return transforms.Compose(steps)
+
+
+def denormalize(x):
+    """시각화용: 정규화된 텐서(C,H,W) → 0~1."""
+    import torch
+
+    mean = torch.tensor(IMAGENET_MEAN).view(3, 1, 1)
+    std = torch.tensor(IMAGENET_STD).view(3, 1, 1)
+    return (x * std + mean).clamp(0, 1)

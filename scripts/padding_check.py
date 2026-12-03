@@ -57,14 +57,14 @@ def edge_stats(path: Path) -> dict:
     elif w > h:
         side = "top_bottom"
         edge = np.concatenate([gray[:b].ravel(), gray[-b:].ravel()])
-    else:
-        side, edge = "none", np.array([np.nan])
+    else:  # 정사각형: Padding이 붙는 가장자리가 없으므로 값 없음 (집계에서 제외)
+        return {"pad_side": "none", "pad_share": 0.0, "edge_mean": np.nan, "edge_white": np.nan, "edge_dark": np.nan}
     return {
         "pad_side": side,
         "pad_share": 1 - min(w, h) / max(w, h),   # 224×224 캔버스에서 Padding이 차지하는 비율
-        "edge_mean": float(np.nanmean(edge)),
-        "edge_white": float(np.nanmean(edge >= WHITE_LEVEL)) if side != "none" else np.nan,
-        "edge_dark": float(np.nanmean(edge < DARK_LEVEL)) if side != "none" else np.nan,
+        "edge_mean": float(edge.mean()),
+        "edge_white": float((edge >= WHITE_LEVEL).mean()),
+        "edge_dark": float((edge < DARK_LEVEL).mean()),
     }
 
 
@@ -98,6 +98,9 @@ def main():
         log(f"    {c:7s} {len(g):5d} {g.pad_share.mean():6.3f} {g.edge_mean.median():10.1f} "
             f"{(g.edge_white >= 0.9).mean():9.3f} {(g.edge_dark >= 0.5).mean():10.3f}")
     log(f"    (흰색≥90%: 가장자리 픽셀의 90% 이상이 L≥{WHITE_LEVEL} / 어두움≥50%: 절반 이상이 L<{DARK_LEVEL})")
+    log("    가장자리 평균 밝기 분포 (정사각형 제외 전체):")
+    for lo, hi in [(0, 100), (100, 150), (150, 200), (200, 235), (235, 256)]:
+        log(f"      {lo:3d}~{hi - 1:3d}: {((padded.edge_mean >= lo) & (padded.edge_mean < hi)).mean():.3f}")
 
     log("\n[2] 후보 색과 가장자리 밝기 차이 |edge L − pad L| (작을수록 경계가 덜 도드라짐)")
     log(f"    {'후보':10s} {'pad L':>6s} {'전체 중앙':>9s} " + " ".join(f"{c:>7s}" for c in CLASS_NAMES) + f" {'클래스 간 폭':>10s}")
