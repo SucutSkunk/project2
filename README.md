@@ -18,6 +18,44 @@
 11. 한계
 12. 실행 방법
 
+## 1. 목적
+
+출처 표시: **[문서]** 과제·데이터셋 문서, **[집계]** `metadata.csv` 집계(`docs/data_check.md` 3절), **[가설]** 학습 전 추론. 가설은 이미지를 보기 전에 세운 것이며 STEP 2 이후 검증합니다.
+
+### 1.1 Target과 활용 목적
+- Target: `metadata.csv`의 `target_id`(0~4). 입력은 이미지 한 장뿐이고, `category`·`subcategory`·`product_id`·파일 경로는 입력에 쓰지 않습니다. [문서]
+- 활용 목적: 상품 등록 시 카테고리 추천, 잘못 등록된 카테고리의 검수 보조 [문서]
+
+### 1.2 클래스
+| id | 클래스 | 일반적 의미 [가설] | 포함된 subcategory [집계] |
+|---|---|---|---|
+| 0 | dress (원피스) | 상의와 하의가 이어진 한 벌 | casual_and_day, cocktail, gowns, maxi_and_long, mini_and_short, prom_and_formal |
+| 1 | jacket (재킷) | 다른 옷 위에 겹쳐 입는 아우터 | blazers_and_suit, casual, denim, fur, leather, padded_and_down, waistcoats_and_gilets |
+| 2 | pants (바지) | 다리가 나뉜 하의 | cargo, cropped, full_length, harem, leggings, skinny, straight-leg, wide-leg_and_palazzo |
+| 3 | skirt (스커트) | 다리가 나뉘지 않은 하의 | knee_length, maxi, mid_length, mini |
+| 4 | top (상의) | 겹쳐 입지 않는 상의 | blouses, long_sleeved_tops, shirts, short_sleeve_tops, sleeveless_and_tank_tops, t-shirts |
+
+- jacket에는 소매가 없는 `waistcoats_and_gilets`(281장)가, pants에는 `leggings`와 `wide-leg_and_palazzo_pants`가 포함됩니다. [집계] 이름상 다른 클래스와 경계가 가까운 유형입니다. [가설]
+
+### 1.3 예상 혼동 관계
+| 혼동 쌍 | 출처 | 관련 가능성이 있는 subcategory [가설] |
+|---|---|---|
+| top ↔ dress | [문서] | blouses, long_sleeved_tops ↔ mini_and_short_dresses |
+| pants ↔ skirt | [문서] | wide-leg_and_palazzo_pants ↔ maxi_skirts |
+| top ↔ jacket | [문서] | sleeveless_and_tank_tops, shirts ↔ waistcoats_and_gilets, casual_jackets |
+| dress ↔ skirt | [가설] | Crop이 부정확해 상반신이 잘린 경우 (데이터셋 안내의 "Crop 부정확 가능"에서 추론) |
+
+### 1.4 중요한 오류
+- 다섯 클래스의 비용은 같게 봅니다. 다만 **1.3의 혼동 쌍에서 생기는 오류를 "중요한 오류"**로 정의합니다.
+- 근거: 이 오류들은 겉보기에 그럴듯해서 추천을 받아들이는 판매자나 검수자가 놓치기 쉽습니다. 두 활용 목적 모두에 해당합니다.
+- 보조 관찰 항목: 클래스별 Recall의 최솟값, Confusion Matrix의 혼동 쌍 셀 수
+- threshold로 예측을 보류하는 방식은 과제 범위 밖이므로, 확신이 낮은 예측의 처리는 한계 절에서만 다룹니다.
+
+### 1.5 평가 지표 (학습 전 확정)
+- 핵심: **Macro F1**. 특정 클래스의 저하가 평균에 묻히지 않게 클래스별 성능을 같은 비중으로 반영합니다.
+- 보조: Accuracy, 클래스별 Precision/Recall/F1, Confusion Matrix
+- 모델 비교·오류 분석·개선 판단은 Validation으로만 하고, Test는 최종 모델 확정 뒤 1회만 평가합니다.
+
 ## 12. 실행 방법
 
 데이터셋은 저장소에 포함되지 않습니다 (Fashion200K 이용 조건). `fashion_dataset/`을 저장소 루트에 두세요.

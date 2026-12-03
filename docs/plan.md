@@ -1,6 +1,6 @@
 # 작업 계획 (STEP 1~10)
 
-**현재 진행: STEP 1**
+**현재 진행: STEP 2**
 
 - 각 STEP을 시작할 때 이 문서의 해당 항목만 읽습니다.
 - STEP을 마치면 제목의 `[ ]`를 `[x]`로 바꾸고, 위의 "현재 진행"을 갱신합니다.
@@ -8,7 +8,7 @@
 
 ---
 
-## STEP 1. 문제 정의 [ ]
+## STEP 1. 문제 정의 [x]
 - 목표: Target, 클래스 의미, 중요한 오류를 정의하고 핵심 지표를 학습 **전에** 확정합니다.
 - 할 일:
   - 5개 클래스(dress, jacket, pants, skirt, top)의 의미와 경계 정리
@@ -28,6 +28,7 @@
   - 배경과 밝기, 상품 단독 사진과 착용 사진의 차이
   - Crop으로 잘린 사례
   - subcategory 분포
+  - README 1절의 가설 확인: subcategory별 대표 이미지가 클래스 정의와 맞는지, 혼동 쌍 subcategory(blouses·long_sleeved_tops, mini_and_short_dresses, wide-leg_and_palazzo_pants, maxi_skirts, waistcoats_and_gilets, sleeveless_and_tank_tops)가 실제로 비슷해 보이는지
 - 산출물: EDA 노트북 또는 스크립트, 그림, `data_check.md`의 "EDA 결과" 절
 - 완료 조건: 발견한 사실이 수치와 함께 `data_check.md`에 기록됨
 
@@ -134,7 +135,7 @@
 ---
 
 ## 필수 완료 체크리스트 (발제문 15개)
-- [ ] 문제·Target·클래스 의미 정의
+- [x] 문제·Target·클래스 의미 정의
 - [ ] 데이터 구조·분포·주요 특성 분석
 - [ ] 품질 확인, 데이터 분할, 전처리
 - [ ] ResNet18 Scratch 학습
