@@ -47,7 +47,7 @@
 ## STEP 4. Scratch 학습 [ ]
 - 목표: `resnet18(weights=None)`로 전체 학습한 기준 성능을 얻습니다.
 - 할 일:
-  - 실제 Epoch당 시간을 측정해 최대 Epoch 결정
+  - 실제 Epoch당 시간을 측정해 최대 Epoch 결정 (느린 쪽인 노트북 기준. 최대 Epoch는 기기와 상관없이 같은 값으로 고정)
   - Loss와 지표 기록, 학습 시간 측정
   - 제한적 튜닝: 조건 변경 최소 1회
 - 산출물: 설정, 학습 곡선, Val 지표, 시간 기록
@@ -67,7 +67,7 @@
 ## STEP 6. 비교·오류 분석 (Val) [ ]
 - 목표: 두 방식을 같은 기준으로 비교하고 오류를 분석합니다.
 - 할 일:
-  - 비교 항목: Accuracy, Macro F1, 클래스별 P/R/F1, Confusion Matrix, Loss 곡선, Epoch당 시간, 전체 학습 시간
+  - 비교 항목: Accuracy, Macro F1, 클래스별 P/R/F1, Confusion Matrix, Loss 곡선, Epoch당 시간, 전체 학습 시간 (시간은 GPU와 함께 기록하고 같은 기기 쌍만 비교)
   - 예측 성능과 학습 효율은 나눠서 해석
   - subcategory별 성능 차이
   - 주요 오분류 이미지와 가능한 원인
