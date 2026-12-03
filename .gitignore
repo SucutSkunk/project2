@@ -9,6 +9,10 @@ checkpoints/
 
 # 데이터셋 사진이 들어간 그림 (이미지 그리드, 오분류 사례, VLM 입력). Public 저장소 재배포 방지
 outputs/samples/
+# 실험 폴더 안의 사진 그리드: outputs/runs/<run_id>/samples/ 에 .jpg로 저장 (지표·곡선·CM은 .png/.json으로 커밋)
+outputs/runs/*/samples/
+outputs/runs/**/*.jpg
+outputs/runs/**/*.jpeg
 wandb/
 /runs/
 

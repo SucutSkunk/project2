@@ -1,8 +1,11 @@
+# torch/torchvision의 +cu128 빌드는 PyPI에 없으므로 PyTorch 인덱스를 함께 봅니다.
+--extra-index-url https://download.pytorch.org/whl/cu128
+
 pandas==3.1.2
 numpy==2.5.5
 pillow==13.0.0
 matplotlib==3.11.2
 
-# CUDA 12.8 빌드 (RTX 5060은 cu128 이상 필요). 설치: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# CUDA 12.8 빌드 (RTX 5060은 cu128 이상 필요). 위 --extra-index-url 덕분에 pip install -r requirements.txt 한 번으로 설치됩니다.
 torch==2.11.0+cu128
 torchvision==0.26.0+cu128

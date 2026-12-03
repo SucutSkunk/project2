@@ -4,7 +4,10 @@
 
 확인 항목
 1. 출력 크기 3×224×224, Padding 영역이 증강 후에도 흰색(255)인지 (무작위 200장)
-2. 이미지가 잘리지 않았는지: Padding을 뺀 내용 영역 = 원본 전체를 축소한 크기인지
+2. 이미지가 잘리지 않았는지 (train/val 전수): ResizePad를 표시색(자홍 255,0,255)으로 실제 실행하고,
+   표시색이 아닌 내용 영역의 경계 상자를 출력에서 직접 찾습니다. 이 상자가
+   (a) 원본 비율로 긴 변 224까지 축소한 크기(±1px)와 같고, (b) 그 영역 픽셀이 원본 전체를 따로 축소한 결과와 같으면
+   "잘리지 않음"으로 셉니다. 공식만 다시 계산하지 않고 변환 출력을 봅니다.
 3. 그리드: 원본 | Val 전처리 | Train 증강 4회. 밑단·목선이 남는지, 증강 강도가 적당한지 육안 확인
    대상: 클래스별 무작위 1장(seed 42) + 가장 세로로 긴 2장 + 가로로 긴 1장 + 정사각형 1장
 
@@ -23,13 +26,14 @@ from PIL import Image
 
 from src.data import CLASS_NAMES, DATA_ROOT, load_metadata
 from src.dataset import FashionDataset
-from src.transforms import SIZE, build_transform, denormalize
+from src.transforms import SIZE, ResizePad, build_transform, denormalize
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "outputs" / "samples" / "preprocess"
 SEED = 42
 N_CHECK = 200
 N_AUG = 4
+MARKER = (255, 0, 255)  # 잘림 검사용 Padding 표시색 (학습 전처리는 흰색)
 
 _log: list[str] = []
 
@@ -54,6 +58,27 @@ def pad_mask(w: int, h: int) -> np.ndarray:
     return m
 
 
+def crop_check(orig: Image.Image) -> dict:
+    """ResizePad 출력에서 내용 영역을 직접 찾아, 원본 전체를 축소한 것과 같은지 봅니다."""
+    w, h = orig.size
+    out = np.asarray(ResizePad(SIZE, MARKER)(orig))
+    content = (out != np.array(MARKER, dtype=out.dtype)).any(axis=2)
+    rows, cols = np.where(content.any(axis=1))[0], np.where(content.any(axis=0))[0]
+    if len(rows) == 0:
+        return {"ok": False, "reason": "내용 없음"}
+    top, bottom, left, right = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
+    bw, bh = right - left, bottom - top
+    s = SIZE / max(w, h)
+    ew, eh = w * s, h * s  # 원본 비율 그대로 축소한 기대 크기 (반올림 전)
+    if abs(bw - ew) > 1 or abs(bh - eh) > 1:
+        return {"ok": False, "reason": f"내용 {bw}x{bh}, 기대 {ew:.1f}x{eh:.1f}"}
+    ref = np.asarray(orig.resize((bw, bh), Image.BILINEAR))
+    diff = int(np.abs(out[top:bottom, left:right].astype(int) - ref.astype(int)).max())
+    if diff > 0:
+        return {"ok": False, "reason": f"내용 픽셀이 원본 축소와 다름(최대 차 {diff})"}
+    return {"ok": True, "reason": ""}
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -63,16 +88,13 @@ def main():
     log("[0] Val transform:", t_val)
     log("    Train transform:", t_train)
 
-    # 1·2. 무작위 표본 수치 점검
+    # 1. 무작위 표본 수치 점검
     sample = df.sample(N_CHECK, random_state=SEED).reset_index(drop=True)
     ds_val = FashionDataset(sample, t_val)
     ds_tr = FashionDataset(sample, t_train)
-    shapes, pad_min_val, pad_min_tr, cropped = set(), 255.0, 255.0, 0
+    shapes, pad_min_val, pad_min_tr = set(), 255.0, 255.0
     for i in range(N_CHECK):
         w, h = int(sample.at[i, "width"]), int(sample.at[i, "height"])
-        left, top, nw, nh = content_box(w, h)
-        if max(nw, nh) != SIZE or nw > SIZE or nh > SIZE:
-            cropped += 1
         m = pad_mask(w, h)
         for ds, name in ((ds_val, "val"), (ds_tr, "train")):
             x, _ = ds[i]
@@ -86,7 +108,20 @@ def main():
     log(f"\n[1] 무작위 {N_CHECK}장 (seed {SEED})")
     log("    출력 크기:", shapes)
     log(f"    Padding 영역 최소 픽셀값: val {pad_min_val:.1f}, train 증강 {pad_min_tr:.1f} (255에 가까우면 흰색 유지)")
-    log(f"    내용 영역이 원본 전체 축소가 아닌 이미지(잘림 가능): {cropped}")
+
+    # 2. 잘림 검사 (train/val 전수, ResizePad 출력을 직접 확인)
+    fails = []
+    for k, (iid, p) in enumerate(zip(df["image_id"], df["image_path"])):
+        with Image.open(DATA_ROOT / p) as im:
+            r = crop_check(im.convert("RGB"))
+        if not r["ok"]:
+            fails.append((iid, r["reason"]))
+        if (k + 1) % 2000 == 0:
+            print(f"  crop check {k + 1}/{len(df)}")
+    log(f"\n[1-2] 잘림 검사 train/val 전수 {len(df)}장: 원본 전체 축소와 다른 이미지 {len(fails)}장")
+    log("    방법: ResizePad(fill=자홍) 출력에서 내용 영역을 찾아 크기(±1px)와 픽셀을 원본 전체 축소본과 비교")
+    for iid, reason in fails[:20]:
+        log(f"    {iid}: {reason}")
 
     # 3. 그리드
     rng = np.random.default_rng(SEED)
