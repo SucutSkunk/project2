@@ -3,5 +3,6 @@ numpy==2.5.5
 pillow==13.0.0
 matplotlib==3.11.2
 
-# STEP 4 전에 설치 (RTX 5060은 CUDA 12.8 이상 빌드 필요)
-# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# CUDA 12.8 빌드 (RTX 5060은 cu128 이상 필요). 설치: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
