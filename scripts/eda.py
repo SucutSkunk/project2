@@ -164,6 +164,10 @@ def main():
     agg = df.groupby("cls")[["brightness", "contrast", "border_mean", "border_std", "border_white"]].mean()
     agg["white_bg_share"] = df.assign(wb=df["border_white"] >= WHITE_BG_SHARE).groupby("cls")["wb"].mean()
     log(agg.round(3).to_string())
+    g = df.groupby("cls")["brightness"]
+    log("클래스별 밝기 중앙값 / 밝음(>=200) 비율 / 어두움(<100) 비율\n" + pd.DataFrame({
+        "median": g.median(), "bright>=200": g.apply(lambda s: (s >= 200).mean()),
+        "dark<100": g.apply(lambda s: (s < 100).mean())}).round(3).to_string())
     log(f"전체 흰 배경 대리 지표(테두리 {WHITE_BG_SHARE:.0%} 이상 흰색) 비율: {(df['border_white'] >= WHITE_BG_SHARE).mean():.3f}")
     log("흰 배경 대리 지표 x split:", df.assign(wb=df["border_white"] >= WHITE_BG_SHARE).groupby("split")["wb"].mean().round(3).to_dict())
 
