@@ -20,7 +20,7 @@
 
 ## 1. 목적
 
-출처 표시: **[문서]** 과제·데이터셋 문서, **[집계]** `metadata.csv` 집계(`docs/data_check.md` 3절), **[가설]** 학습 전 추론. 가설은 이미지를 보기 전에 세운 것이며 STEP 2 이후 검증합니다.
+출처 표시: **[문서]** 과제·데이터셋 문서, **[집계]** `metadata.csv` 집계(`docs/data_check.md` 3절), **[가설]** 학습 전 추론. 가설은 이미지를 보기 전에 세운 것입니다. STEP 2 EDA에서 확인한 결과는 3절에 있고, 오류 관련 가설은 STEP 6에서 Val로 검증합니다.
 
 ### 1.1 Target과 활용 목적
 - Target: `metadata.csv`의 `target_id`(0~4). 입력은 이미지 한 장뿐이고, `category`·`subcategory`·`product_id`·파일 경로는 입력에 쓰지 않습니다. [문서]
@@ -54,6 +54,46 @@
 - 핵심: **Macro F1**. 특정 클래스의 저하가 평균에 묻히지 않게 클래스별 성능을 같은 비중으로 반영합니다.
 - 보조: Accuracy, 클래스별 Precision/Recall/F1, Confusion Matrix
 - 모델 비교·오류 분석·개선 판단은 Validation으로만 하고, Test는 최종 모델 확정 뒤 1회만 평가합니다.
+
+## 2. 데이터
+
+자세한 내용과 재현 방법은 `docs/data_check.md` 1~3절에 있습니다.
+
+### 2.1 출처와 이용 조건
+- Fashion200K (Han et al., ICCV 2017)에서 상품 겹침과 중복을 정리하고 일부만 고른 교육용 데이터입니다. [문서]
+- 원본 이미지의 이용·재배포 조건에 따라 이 저장소에는 이미지와 데이터셋 사진이 들어간 그림을 올리지 않습니다.
+
+### 2.2 구성
+- `metadata.csv`(이미지별 메타데이터, `encoding="utf-8-sig"`), `class_mapping.csv`, `class_counts.csv`, `images/{train,val,test}/*.jpg`
+- 클래스별 폴더가 없으므로 `metadata.csv`의 `image_path`와 `target_id`를 읽는 **CSV 기반 Dataset**을 씁니다.
+- 정답은 `target_id`(0~4)입니다. `category`, `subcategory`, `product_id`/`group_id`, 파일 경로는 모델 입력에 쓰지 않습니다. `subcategory`는 분석에만 씁니다.
+
+### 2.3 분할별 규모 (제공 분할 그대로 사용)
+| 분할 | 이미지 | 상품 |
+|---|---|---|
+| Train | 8,523 | 4,996 |
+| Val | 1,722 | 1,000 |
+| Test | 2,597 | 1,499 |
+
+| 클래스 | Train | Val | Test |
+|---|---|---|---|
+| 0 dress | 1,736 | 346 | 533 |
+| 1 jacket | 1,615 | 331 | 502 |
+| 2 pants | 1,670 | 340 | 503 |
+| 3 skirt | 1,834 | 362 | 558 |
+| 4 top | 1,668 | 343 | 501 |
+
+- Test 수치는 `class_counts.csv`에 있는 개수를 그대로 인용한 것입니다.
+- 상품 수는 클래스마다 train 약 1,000개, val 200개, test 약 300개입니다. train/val 기준으로 상품당 이미지는 1~2장입니다(2장인 상품 4,249개, 1장인 상품 1,747개).
+
+### 2.4 점검 결과 [집계]
+- 파일 누락, `image_id` 중복, 경로 폴더와 `split` 불일치: 모두 0건 (test 포함 메타데이터 무결성 점검)
+- `product_id`/`group_id`가 여러 분할에 걸친 경우: 0건. 상품 단위로 분할되어 있습니다. 같은 착용 모델이나 브랜드가 분할을 넘나드는지는 보장되지 않으므로 STEP 3에서 검토합니다.
+- Val은 모두 Fashion200K 원본 train에서 분리됐습니다. train/val 이미지는 모두 이미 Crop된 상태입니다(`crop_applied=1`).
+
+### 2.5 Test 격리
+- Test는 최종 모델을 확정하기 전까지 봉인합니다. EDA, 학습, 튜닝, 오류 분석, VLM 분석에 쓰지 않습니다.
+- 최종 평가는 `scripts/final_test.py`에서 1회만 합니다. 데이터 로딩 함수(`src/data.py`)는 기본값으로 train/val만 반환합니다.
 
 ## 3. EDA
 
