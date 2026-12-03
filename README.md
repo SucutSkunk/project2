@@ -55,6 +55,19 @@
 - 보조: Accuracy, 클래스별 Precision/Recall/F1, Confusion Matrix
 - 모델 비교·오류 분석·개선 판단은 Validation으로만 하고, Test는 최종 모델 확정 뒤 1회만 평가합니다.
 
+## 3. EDA
+
+train/val 10,245장만 사용했습니다. 자세한 수치와 그림 경로는 `docs/data_check.md` 4절에 있습니다. 재현: `python -m scripts.eda`
+
+- 채널은 전부 RGB이고, 클래스 불균형은 이미지 수 기준 최대/최소 1.136(train)입니다. 클래스별 상품 수는 같습니다.
+- 종횡비(w/h) 중앙값이 클래스마다 크게 다릅니다: pants 0.41, dress 0.44, skirt 0.63, jacket 0.69, top 0.71. maxi_skirts(0.445)는 pants와 비슷합니다.
+- 배경은 거의 모두 밝은 단색의 스튜디오 배경입니다. 착용 사진이 많고(표본 60장 중 31장), 착용 사진에는 대상 외 의류가 함께 찍힌 경우가 있습니다. [육안, 표본]
+- Crop으로 길이 정보가 잘린 skirt·top 이미지, 거의 흰 이미지 1장, 라벨 확인 후보가 있습니다. → STEP 3 품질 점검
+- 1.3절의 혼동 쌍 중 세 쌍은 겉모습이 실제로 비슷해 보여 가설을 유지합니다. 그중 pants↔skirt(와이드 팬츠 ↔ 맥시스커트)가 가장 비슷해 보입니다. dress↔skirt는 아직 확인하지 못했습니다.
+- 이 관찰에서 나온 오류 가설(종횡비 단서, 다중 의류, 길이 잘림)은 STEP 6에서 Val로 검증합니다 (`docs/decisions.md` 2026-12-03).
+
+![class-wise size distribution](outputs/figures/eda_size_by_class.png)
+
 ## 12. 실행 방법
 
 데이터셋은 저장소에 포함되지 않습니다 (Fashion200K 이용 조건). `fashion_dataset/`을 저장소 루트에 두세요.

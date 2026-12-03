@@ -94,7 +94,7 @@ Test(`split == "test"`, `images/test/`)는 최종 평가 전까지 **봉인** �
 
 - GPU: NVIDIA GeForce RTX 5060 Laptop (8GB)
 - Python 3.14.7, 가상환경 `.venv` (`.\.venv\Scripts\python.exe`). 패키지는 `requirements.txt`
-  - 설치됨: pandas 3.1.2 / torch는 STEP 4 전에 CUDA 12.8 빌드로 설치
+  - 설치됨: pandas 3.1.2, numpy 2.5.5, pillow 13.0.0, matplotlib 3.11.2 / torch는 STEP 4 전에 CUDA 12.8 빌드로 설치
 - 구조:
   - `src/`: 라이브러리 코드 (`data.py`: metadata 로딩, test는 `include_test=True`일 때만)
   - `scripts/`: 실행 스크립트. 저장소 루트에서 `python -m scripts.<name>`으로 실행
