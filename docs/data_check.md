@@ -156,13 +156,16 @@ subcategory별 종횡비 중앙값과 흰 배경 비율은 `outputs/samples/eda/
 - skirt 안에서도 종횡비가 크게 다릅니다: mini_skirts 0.885, knee_length 0.671, mid_length 0.562, maxi_skirts 0.445. maxi_skirts의 종횡비는 pants(0.37~0.44)와 거의 같습니다.
 - top의 sleeveless_and_tank_tops(0.590)와 jacket의 waistcoats_and_gilets(0.584)는 각 클래스 안에서 가장 좁고, 서로 값이 비슷합니다.
 
-README 1.3 혼동 쌍 가설 (`grid_pair_*.jpg`, subcategory별 10장):
+README 1.3 혼동 쌍 가설 (`grid_pair_*.jpg`, subcategory별 무작위 10장, seed 43, 1인 육안):
+
+판단의 "기각할 근거 없음"은 가설이 **확인됐다는 뜻이 아닙니다.** 표본에서 가설과 맞지 않는 모습을 보지 못했다는 뜻입니다. 비슷함의 기준을 정하지 않았고, 비슷하지 않은 사례도 세지 않았습니다. 사람 눈에 비슷한 것과 모델이 헷갈리는 것은 다를 수 있으므로, 검증은 STEP 6에서 Val Confusion Matrix의 해당 셀과 subcategory별 오류율로 합니다.
+
 | 혼동 쌍 | 관찰 [육안] | 판단 |
 |---|---|---|
-| top ↔ dress (blouses, long_sleeved_tops ↔ mini_and_short_dresses) | 무늬·소재·소매는 비슷합니다. 차이는 주로 **길이**(상의는 골반, 원피스는 허벅지 아래)입니다. long_sleeved_tops에 상·하의 세트처럼 보이는 사례가 1장 있었습니다. | 가설 유지. 밑단이 잘리면 구분 단서가 사라질 수 있습니다. |
-| pants ↔ skirt (wide-leg_and_palazzo ↔ maxi_skirts) | 실루엣(세로로 길고 넓음)과 종횡비가 매우 비슷합니다. 대부분은 다리 사이의 갈라짐으로 구분되지만, 트임이 있는 맥시스커트는 다리가 드러납니다. | 가설 유지. 네 쌍 중 겉모습이 가장 비슷해 보입니다. |
-| top ↔ jacket (sleeveless_and_tank_tops, shirts ↔ waistcoats_and_gilets, casual_jackets) | 조끼·질레는 소매가 없어 민소매 상의와 비슷하고, 대부분 긴소매 상의 위에 입은 착용 사진입니다. 체크 셔츠는 셔츠형 재킷과 비슷해 보입니다. | 가설 유지. 이미지에 다른 상의가 함께 보이는 것이 혼동을 키울 수 있습니다. |
-| dress ↔ skirt (Crop 부정확) | 위아래가 잘린 skirt 띠 이미지는 확인했습니다. 상반신이 잘려 skirt처럼 보이는 dress는 이번 표본에서 직접 보지 못했습니다. | 미확인. STEP 6 오분류에서 확인합니다. |
+| top ↔ dress (blouses, long_sleeved_tops ↔ mini_and_short_dresses) | 무늬·소재·소매는 비슷합니다. 차이는 주로 **길이**(상의는 골반, 원피스는 허벅지 아래)입니다. long_sleeved_tops에 상·하의 세트처럼 보이는 사례가 1장 있었습니다. | 기각할 근거 없음 (근거: 표본 육안만. 종횡비는 blouses 0.716, mini_and_short_dresses 0.518로 오히려 다름). 밑단이 잘리면 구분 단서가 사라질 수 있습니다. |
+| pants ↔ skirt (wide-leg_and_palazzo ↔ maxi_skirts) | 실루엣(세로로 길고 넓음)과 종횡비가 매우 비슷합니다. 대부분은 다리 사이의 갈라짐으로 구분되지만, 트임이 있는 맥시스커트는 다리가 드러납니다. | 기각할 근거 없음 (근거: 표본 육안 + 종횡비 중앙값 maxi_skirts 0.445, pants 0.37~0.44). 네 쌍 중 겉모습이 가장 비슷해 보였습니다. |
+| top ↔ jacket (sleeveless_and_tank_tops, shirts ↔ waistcoats_and_gilets, casual_jackets) | 조끼·질레는 소매가 없어 민소매 상의와 비슷하고, 대부분 긴소매 상의 위에 입은 착용 사진입니다. 체크 셔츠는 셔츠형 재킷과 비슷해 보입니다. | 기각할 근거 없음 (근거: 표본 육안 + 종횡비 중앙값 sleeveless_and_tank_tops 0.590, waistcoats_and_gilets 0.584). 이미지에 다른 상의가 함께 보이는 것이 혼동을 키울 수 있습니다. |
+| dress ↔ skirt (Crop 부정확) | 위아래가 잘린 skirt 띠 이미지는 확인했습니다. 상반신이 잘려 skirt처럼 보이는 dress는 이번 표본에서 직접 보지 못했습니다. | 판단 보류 (표본에서 해당 사례를 보지 못함). STEP 6 오분류에서 확인합니다. |
 
 - subcategory 그리드(`grid_sub_*.jpg`)에서 클래스 정의와 크게 어긋나는 subcategory는 없었습니다. 개별 이미지 수준의 경계 사례(티셔츠 원피스처럼 보이는 긴 상의, 운동복 상의처럼 보이는 maxi_and_long_dresses 1장)는 있었고, 이것도 라벨 오류로 확정하지 않습니다.
 
