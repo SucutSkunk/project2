@@ -167,3 +167,17 @@
 - 결정: (c). 학습 설정은 8GB 노트북 기준으로 정하고 두 기기에 똑같이 씁니다. 결과 표에 GPU 열을 두고, 시간은 같은 기기에서 잰 쌍만 비교합니다. 최대 Epoch는 느린 쪽인 노트북 기준으로 정하고 두 기기에서 같은 값을 씁니다.
 - 근거: 장비 사정상 두 기기를 모두 써야 합니다. 같은 설정이면 예측 성능 비교 조건은 유지됩니다. 학습 효율은 기기와 무관한 학습 가능한 파라미터 수와 수렴 epoch 수로 해석할 수 있어서, 시간을 참고값으로 두어도 효율 비교의 근거가 남습니다.
 - 한계: 같은 seed라도 GPU마다 cuDNN 연산이 달라 지표가 소수점 단위로 다를 수 있습니다. 다른 기기에서 돌린 두 실험의 차이가 아주 작으면 기기 차이가 섞였을 가능성을 함께 적습니다.
+
+### [2026-12-03] Scratch 기준 run 결과 (STEP 4)
+- 설정: `configs/scratch_base.json`. `resnet18(weights=None)` 전체 학습, Adam lr 1e-3, weight_decay 0, batch 32, 30 epoch, seed 42, num_workers 4, fp32, cudnn deterministic, STEP 3 전처리·증강(HFlip 0.5, ColorJitter 0.1). 학습 가능한 파라미터 11,179,077개. Val Macro F1이 가장 높은 epoch를 best로 저장했고 early stopping은 쓰지 않았습니다.
+- 기기: 데스크탑 RTX 4070 SUPER, Windows 전원 설정 "최고 성능"(사용자 확인). 데스크탑 실험은 이 설정으로 고정합니다. 전체 4.9분, epoch당 Train 7.8s(첫 epoch 제외 평균) + Val 약 0.8s, GPU 메모리 최대 860MB.
+  - 최대 epoch 30은 노트북 실측 전에 잠정으로 정한 값입니다. 노트북에서 재고 나서 확정합니다.
+- 결과 (Val, best epoch 29): Macro F1 **0.8901**, Accuracy 0.8908
+  - 클래스별 F1: dress 0.914 / jacket 0.846 / pants 0.952 / skirt 0.924 / top 0.814
+  - 주요 혼동(정답→예측): top→jacket 51, jacket→top 30, pants→skirt 22, top→dress 14, dress→top 14
+- 관찰:
+  - Val loss가 16 epoch에서 최저(0.342)였고, 이후 Train loss는 0.23에서 0.06으로 내려가는 동안 Val loss는 0.45~0.48까지 올라갑니다.
+  - 같은 구간에서 Val Macro F1은 0.86~0.89 사이를 오갈 뿐 오르지 않습니다. 마지막 epoch에는 Train acc 0.98, Val acc 0.88입니다.
+  - 초반(4, 14, 21 epoch)에 Val 지표가 일시적으로 떨어지는 등 epoch 간 흔들림이 큽니다.
+  - best(29 epoch)와 다른 epoch의 차이가 0.01 안팎이라, best epoch 선택에도 운이 섞여 있습니다.
+- 해석(가설): 16 epoch 이후는 과적합 구간으로 봅니다. 3장 노트의 "Train≫Val → weight decay, 증강 강화" 대응이 후보입니다. top↔jacket 혼동은 STEP 6 오류 분석 대상으로 넘깁니다.
