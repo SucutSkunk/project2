@@ -715,3 +715,32 @@
 - weight decay vs Full (같은 seed 쌍): wd의 하락이 3 seed 모두 작았던 변형은 밝기 ×1.2·×0.6, 회전 +10°·−5°이고, 3 seed 모두 컸던 변형은 SLIC 거친입니다. 차이 대부분이 seed 간 표준편차 수준이라 **weight decay가 강건성을 높였다고 보지 않습니다.** 이 결과는 weight decay 결정(교체 안 함)에 쓰지 않았습니다.
 - 기기 간: 같은 Full 설정의 노트북·데스크탑 Δ가 변형마다 0.01 안에서 비슷합니다. 결론은 기기에 의존하지 않습니다.
 - 판단: 최종 후보(Full)는 반전·약한 밝기 변화에는 강하고, **무늬·작은 구조 제거, 회색조, 10° 회전, 강한 밝기, 가장자리 잘림**에 약합니다. 약한 쪽은 모두 jacket·top·dress 같은 상체 의류에서 크게 나타나, 오류 분석의 주된 혼동(jacket↔top, dress↔top)과 같은 곳입니다. 실제 서비스 사진에서 이런 변화가 얼마나 흔한지는 이 데이터로 알 수 없으므로, README 한계에 "Val은 단색 배경·정면 상품 사진 위주이고, 회전·회색조·강한 밝기 변화에 취약함"으로 적습니다. **이 결과로 모델이나 체크포인트를 고르지 않습니다.**
+
+### [2026-12-04] STEP 8 추가 실험: label smoothing, 회전·Grayscale 증강, jacket 앞/뒷모습 확인 (실험 전 기록)
+- 배경: 추가 분석에서 세 가지 빈칸이 남았습니다. (a) weight decay로 Full의 과신이 줄지 않음, (b) 변형 검사에서 Grayscale(−0.055)과 10° 회전(−0.05)에 약함, (c) Grad-CAM에서 jacket→top 오답 8장 중 7장이 뒷모습이었지만 8장뿐임. 사용자가 세 가지 모두 진행하기로 했습니다(2026-12-04). label smoothing은 노트에 없는 기법이라 승인 후 규칙.md에 기록했습니다.
+- 코드 변경(기존 config의 결과는 바뀌지 않음, 키가 없으면 기존과 같음):
+  - `scripts/train.py`: config `label_smoothing`을 Train 손실에만 적용. **Val loss는 항상 일반 CE**로 잽니다(기존 run과 비교 가능).
+  - `src/transforms.py`: aug `rotation_deg`(≤ 10°, expand=True, 흰색 채움, ResizePad 전), `grayscale_p`(ColorJitter 뒤)
+  - 점검: 두 설정 모두 1 epoch × 5 batch 점검 run이 정상 종료. 회전·Grayscale 확인 그리드(Train 클래스별 1장 × 4회)에서 밑단·소매가 잘리지 않았습니다.
+
+#### (2) label smoothing 0.1
+- 가설: 정답 확률을 1로 밀지 않게 하면 확신 높은 오답이 줄고 ECE·Val loss가 나아진다. Macro F1은 크게 바뀌지 않는다.
+- 실험: `configs/transfer_full_ls{,_s43,_s44}.json`. 기존 Full과 `label_smoothing` 0.1만 다릅니다. **데스크탑**, seed 42·43·44, 기준은 데스크탑 Full 3 seed(weight decay 실험과 같은 기준, 같은 seed끼리 짝).
+- 지표와 교체 조건: weight decay 실험과 **같은 조건**을 씁니다(Val loss는 일반 CE라 그대로 비교 가능). ① Macro F1 평균 ≥ 0.9390, ② best epoch Val loss 3쌍 모두 낮음, ③ ECE 3쌍 모두 낮음. 모두 만족하면 최종 모델을 label smoothing seed 42로 바꿉니다. 보조: 확신 ≥ 0.95 오답 수, 16~30 epoch Val loss 평균, Train−Val Acc 차이(Train loss 차이는 smoothing 때문에 비교하지 않음)
+- 알려진 점: label smoothing은 확률을 일부러 낮추므로 정답의 확신도도 내려갑니다. ECE가 오히려 나빠질 수도 있습니다(과소 확신). reliability diagram으로 방향을 함께 봅니다.
+
+#### (3) 회전 ±10° + RandomGrayscale(p 0.1) 증강
+- 가설: 변형 검사에서 약했던 회전·회색조를 학습에 넣으면 그 변형에서의 하락이 줄고, 깨끗한 Val의 Macro F1은 유지된다. 학습에 넣지 않은 변형(SLIC, Crop, 강한 밝기)에서도 하락이 줄면 "일반적인 강건성"이 좋아졌다고 볼 수 있다.
+- 실험: `configs/transfer_full_rotgray{,_s43,_s44}.json`. 기존 기본 증강에 회전과 Grayscale **두 가지를 함께** 더했습니다. 시간 제약 때문에 따로 나누지 않았으므로, 효과를 둘 중 하나의 원인으로 돌리지 않습니다. **노트북**, seed 42·43·44, 기준은 노트북 Full 3 seed(변형 검사 결과 `step8_robust_laptop/`이 이미 있음).
+- 판단 기준:
+  - 깨끗한 Val: Macro F1 평균이 기준 평균 − 2 × 표준편차(0.9413 − 2 × 0.0016 = 0.9381) 이상이면 "유지"
+  - 강건성: 변형 검사의 회전·Grayscale Δ가 3 seed 모두 기준보다 작은지(학습에 넣은 변형이라 줄어드는 것이 예상됨), 그리고 **학습에 넣지 않은 변형**(SLIC 2단계, Crop, 밝기 ×1.4)의 Δ가 3 seed 모두 기준보다 작은지
+  - jacket↔top 혼동이 늘어나는지 함께 봅니다(약한 Crop에서 늘었음).
+  - **최종 모델 교체 여부:** 강건성 실험이라 깨끗한 Val 성능 향상을 기대하지 않습니다. 깨끗한 Val이 "유지"이고 학습에 넣지 않은 변형 중 2가지 이상에서 3 seed 모두 하락이 줄면, 최종 모델을 회전·Grayscale seed 42로 바꾸는 것을 **사용자에게 제안**합니다(자동 교체하지 않음, Val 변형 검사는 원래 선택에 쓰지 않기로 했으므로). 그 외에는 바꾸지 않습니다.
+
+#### (1) jacket·top 앞/뒷모습 태깅
+- 가설: jacket은 앞여밈·칼라가 보이지 않는 뒷모습 사진에서 top으로 틀리는 비율이 높다. top은 뒷모습이어도 차이가 작다.
+- 방법: Val jacket 331장 + top 343장 = 674장 전부. 두 클래스를 섞어 번호만 붙인 시트로 하위 에이전트 3개가 **정답·예측·클래스를 모른 채** 시점 태그를 붙입니다. 기준은 `outputs/analysis/step8_view/tagging_guide.md`(결과 전에 고정). 공통 20장으로 3명 일치율을 냅니다.
+  - 태그 `view`: front(앞면, 앞여밈·목선 앞쪽이 보임) / back(등판이 주로 보임) / side(옆면이 주로 보임) / detail(근접 확대라 시점을 알 수 없음). 애매하면 가까운 쪽 + `unsure`
+  - 지표: 클래스×시점별 오류율(Full 6 run 평균 오류율과 6 run 모두 틀린 비율), jacket→top·top→jacket 비율
+- 한계: 시점 태그는 하위 에이전트 판단이고 사람 검토는 일부만 합니다. 시점과 다른 조건(착용, 잘림)이 섞여 있을 수 있어 클래스 안에서만 비교합니다.

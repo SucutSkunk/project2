@@ -176,7 +176,10 @@ def main():
     bn_before = {k: model.get_submodule(k).running_mean.clone() for k in BN_CHECK}
     params = count_params(model)
     optimizer = make_optimizer(cfg, model)
-    criterion = nn.CrossEntropyLoss()
+    # STEP 8 추가: label_smoothing은 Train 손실에만 넣고, Val loss는 항상 일반 CE로 잽니다(기존 run과 비교 가능하게).
+    # 키가 없으면 0.0이라 기존 config와 결과가 같습니다.
+    criterion = nn.CrossEntropyLoss(label_smoothing=cfg.get("label_smoothing", 0.0))
+    val_criterion = nn.CrossEntropyLoss()
 
     env = env_info(device, cfg, params)
     cfg_saved = {**cfg, "max_batches": args.max_batches,
@@ -192,7 +195,7 @@ def main():
     t_start = time.perf_counter()
     for ep in range(1, cfg["epochs"] + 1):
         tr = train_one_epoch(model, train_loader, criterion, optimizer, device, args.max_batches)
-        va = evaluate(model, val_loader, criterion, device, args.max_batches)
+        va = evaluate(model, val_loader, val_criterion, device, args.max_batches)
         rows.append({"epoch": ep, "train_loss": tr["loss"], "train_acc": tr["acc"],
                      "val_loss": va["loss"], "val_acc": va["acc"], "val_macro_f1": va["macro_f1"],
                      "train_sec": tr["sec"], "val_sec": va["sec"]})

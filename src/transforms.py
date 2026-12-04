@@ -13,6 +13,10 @@
 - STEP 8 실험 2용: aug["crop_scale"]=[0.85, 1.0]이면 Train에만 약한 Crop(규칙.md ⚠️, scale ≥ 0.85)을 넣습니다.
   원본 종횡비를 유지한 채 면적 비율 s만큼 무작위 위치에서 잘라냅니다(한 변은 최대 √0.85 ≈ 92%까지 줄어듦).
   잘라낸 뒤 ResizePad를 거치므로 종횡비 왜곡은 없습니다. 키가 없으면 기존과 똑같습니다.
+- STEP 8 추가 분석용: aug["rotation_deg"]=d이면 Train에만 ±d° 무작위 회전(규칙.md ⚠️ 작은 회전, d ≤ 10),
+  aug["grayscale_p"]=p이면 확률 p로 회색조(규칙.md ⚠️ RandomGrayscale)를 넣습니다. 회전은 모서리를 자르지 않도록
+  expand=True로 캔버스를 키우고 빈 곳은 Padding과 같은 흰색으로 채운 뒤 ResizePad를 거칩니다(Val 변형 검사와 같은 방식).
+  키가 없으면 기존과 똑같습니다.
 """
 from torchvision import transforms
 from torchvision.models import ResNet18_Weights
@@ -96,6 +100,13 @@ def build_transform(train: bool, aug: dict | None = None, resize: str = "pad") -
             steps.append(transforms.RandomHorizontalFlip(aug["hflip_p"]))
         if aug.get("color_jitter"):
             steps.append(transforms.ColorJitter(**aug["color_jitter"]))
+        if aug.get("grayscale_p", 0) > 0:
+            steps.append(transforms.RandomGrayscale(aug["grayscale_p"]))
+        if aug.get("rotation_deg", 0) > 0:
+            if aug["rotation_deg"] > 10:
+                raise ValueError(f"작은 회전만 허용합니다(≤ 10°, 규칙.md): {aug['rotation_deg']}")
+            steps.append(transforms.RandomRotation(aug["rotation_deg"], interpolation=transforms.InterpolationMode.BILINEAR,
+                                                   expand=True, fill=list(PAD_FILL)))
     steps += [
         resize_step(resize),
         transforms.ToTensor(),
