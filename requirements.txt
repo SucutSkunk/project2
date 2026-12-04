@@ -11,3 +11,6 @@ scikit-learn==1.9.1
 # CUDA 12.8 빌드 (RTX 5060은 cu128 이상 필요). 위 --extra-index-url 덕분에 pip install -r requirements.txt 한 번으로 설치됩니다.
 torch==2.11.0+cu128
 torchvision==0.26.0+cu128
+# STEP 7: VLM 분석 (5장 2강: OpenAI Responses API + Pydantic Structured Outputs). 노트북에서만 실행
+openai==3.63.0
+pydantic==2.14.4

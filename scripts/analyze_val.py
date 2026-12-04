@@ -3,15 +3,18 @@
 실행 (저장소 루트):
   python -m scripts.analyze_val compare  --runs <run_dir> [<run_dir> ...] [--tag step6]
   python -m scripts.analyze_val errors   --run <run_dir> [--n 10]
-  python -m scripts.analyze_val tag-template --run <run_dir> [--n-correct 30]
-  python -m scripts.analyze_val tag-rates    --run <run_dir> --tags <filled.csv>
+  python -m scripts.analyze_val tag-template --runs <run_dir> [<run_dir> ...] [--tag step6] [--n-correct 30]
+  python -m scripts.analyze_val tag-review   --tags <filled.csv>
+  python -m scripts.analyze_val tag-rates    --tags <filled.csv> --run-label <name@device> [--strict]
 
 - compare: 지표·효율 비교 표, 곡선 겹침, 클래스별 F1, 혼동 쌍, subcategory별 오류율, 같은 상품 내 예측 불일치,
   run 간 오답 겹침. 사진이 없는 그림·표만 outputs/analysis/<tag>/ 와 outputs/figures/ 에 저장합니다.
 - errors: 오분류 사례 선정(클래스별 확신 높은 오답 + margin 작은 오답)과 그리드. 그리드는 사진이 들어가므로
   outputs/runs/<run>/samples/ 에 .jpg로 저장합니다(Git 제외). 선정 목록 csv는 STEP 7 VLM 대상 후보로 씁니다.
 - tag-template: 조건 태그(잘림·배경·착용·다른 의류)를 붙일 표본과 번호 붙은 그리드를 만듭니다.
-  표본 = 이 run의 오답 전부 + 클래스별 정답 무작위 n장. 정답 표본에는 가중치(그 클래스 정답 수 / 표본 수)를 둡니다.
+  표본 = 지정한 run들 중 하나라도 틀린 이미지 전부 + 모든 run이 맞힌 이미지 중 클래스별 무작위 n장.
+  정답 표본에는 가중치(그 클래스의 '모두 정답' 수 / 표본 수)를 둡니다. 태그는 이미지 속성이라 run과 무관하게 한 번만 붙입니다.
+- tag-review: 태그를 사진 아래 표시한 검토용 시트(애매한 것은 노란 띠)를 만듭니다.
 - tag-rates: 태그가 채워진 csv로 조건별 오류율을 계산합니다.
   오류율(조건) = 오답 수 / (오답 수 + 가중 정답 수). 클래스 구성이 교란 요인이 될 수 있어 클래스별로도 냅니다.
 - subcategory·product_id·조건 태그는 분석에만 쓰고 모델 입력이나 라벨로 쓰지 않습니다.
@@ -271,68 +274,119 @@ def cmd_errors(args):
 
 # ---------------------------------------------------------------- 조건 태그
 def cmd_tag_template(args):
-    r = load_run(Path(args.run))
-    df = with_meta(r["pred"], val_meta())
-    rng_state = SEED
-    parts = [df[~df["correct"]].assign(group="wrong", weight=1.0)]
+    """표본 = 어느 run에서든 틀린 이미지 전부 + 모든 run에서 맞힌 이미지 중 클래스별 무작위 n장.
+    태그는 이미지 속성이라 run과 상관없이 한 번만 붙이고, run별 오류율은 tag-rates에서 run을 골라 계산합니다."""
+    meta = val_meta()
+    runs = [load_run(Path(d)) for d in args.runs]
+    base = with_meta(runs[0]["pred"], meta)[["label", "subcategory"]].copy()
+    wrong_any = pd.Series(False, index=base.index)
+    for r in runs:
+        p = r["pred"]["pred"].reindex(base.index)
+        assert p.notna().all(), f"{r['label']}: val 예측이 일부 빠져 있습니다"
+        base[f"pred__{r['label']}"] = p.astype(int)
+        wrong_any |= p != base["label"]
+    parts = [base[wrong_any].assign(group="wrong_any", w_sample=1.0)]
     for c in range(len(CLASS_NAMES)):
-        ok = df[df["correct"] & (df["label"] == c)]
-        s = ok.sample(n=min(args.n_correct, len(ok)), random_state=rng_state)
-        parts.append(s.assign(group="correct_sample", weight=len(ok) / len(s)))
+        ok = base[~wrong_any & (base["label"] == c)]
+        s = ok.sample(n=min(args.n_correct, len(ok)), random_state=SEED)
+        parts.append(s.assign(group="correct_all_sample", w_sample=len(ok) / len(s)))
     t = pd.concat(parts).reset_index()
     t = t.sample(frac=1, random_state=SEED).reset_index(drop=True)  # 태깅할 때 정답/오답을 구분하지 못하게 섞음
     t.insert(0, "no", range(len(t)))
-    for col in TAG_COLS:
+    for col in TAG_COLS + ["unsure", "note"]:
         t[col] = ""
-    out_csv = r["dir"] / "condition_tags_template.csv"
-    t[["no", "image_id"] + TAG_COLS + ["group", "weight", "label", "pred", "subcategory"]].to_csv(
-        out_csv, index=False, encoding="utf-8-sig")
+    pred_cols = [c for c in t.columns if c.startswith("pred__")]
+    out = ANALYSIS_DIR / args.tag
+    out.mkdir(parents=True, exist_ok=True)
+    out_csv = out / "condition_tags_template.csv"
+    t[["no", "image_id"] + TAG_COLS + ["unsure", "note", "group", "w_sample", "label", "subcategory"] + pred_cols] \
+        .to_csv(out_csv, index=False, encoding="utf-8-sig")
 
-    sdir = r["dir"] / "samples" / "tagging"
+    # 태깅용 시트: 20장씩, 큰 셀, 번호만 표시(정답·예측 없음). 사진이 들어가므로 Git 제외 폴더에 저장
+    sdir = ROOT / "outputs" / "samples" / "tagging" / args.tag
     sdir.mkdir(parents=True, exist_ok=True)
-    per = 50  # 그리드 한 장에 5행 × 10열
-    for k in range(0, len(t), per):
-        chunk = t.iloc[k:k + per]
-        rows = [(f"{chunk['no'].iloc[i]}–{chunk['no'].iloc[min(i + 9, len(chunk) - 1)]}", chunk.iloc[i:i + 10])
-                for i in range(0, len(chunk), 10)]
-        save_grid(rows, sdir / f"tag_{k // per + 1:02d}.jpg", captions=lambda rec: f"#{rec['no']}", ncol=10)
-    print(f"태깅 표본 {len(t)}장(오답 {int((t['group'] == 'wrong').sum())}) → {out_csv}\n그리드 → {sdir}")
-    print("그리드 캡션에는 정답·예측을 넣지 않았습니다. 태그 정의:")
-    for k, v in TAG_HELP.items():
-        print(f"  {k}: {v}")
+    paths = meta["image_path"]
+    for k in range(0, len(t), 20):
+        save_sheet(t.iloc[k:k + 20], paths, sdir / f"sheet_{k // 20 + 1:02d}.jpg")
+    print(f"태깅 표본 {len(t)}장(오답 합집합 {int((t['group'] == 'wrong_any').sum())}) → {out_csv}\n시트 → {sdir}")
+
+
+def save_sheet(chunk: pd.DataFrame, paths: pd.Series, out: Path, labels: dict | None = None, cell=(240, 320)):
+    """5열 × 4행 시트. labels: no → 아래 띠에 쓸 문자열(검토용)."""
+    from PIL import Image, ImageDraw
+
+    from scripts.eda import letterbox
+    from src.data import DATA_ROOT
+    W, H = cell
+    band = 22 if labels else 0
+    rows = (len(chunk) + 4) // 5
+    sheet = Image.new("RGB", (5 * W, rows * (H + 20 + band)), "white")
+    d = ImageDraw.Draw(sheet)
+    for k, (_, r) in enumerate(chunk.iterrows()):
+        x, y = (k % 5) * W, (k // 5) * (H + 20 + band)
+        sheet.paste(letterbox(DATA_ROOT / paths[r["image_id"]], cell), (x, y + 20))
+        d.text((x + 4, y + 3), f"#{r['no']}", fill="black")
+        if labels:
+            txt, warn = labels[r["no"]]
+            d.rectangle((x, y + 20 + H, x + W - 2, y + 20 + H + band), fill=(255, 235, 180) if warn else (225, 238, 255))
+            d.text((x + 4, y + 20 + H + 5), txt, fill="black")
+    sheet.save(out, quality=92)
+
+
+def cmd_tag_review(args):
+    """태그가 채워진 csv → 검토용 시트(사진 아래 태그 표시, 애매한 것은 노란 띠). unsure만 모은 시트도 만듭니다."""
+    t = pd.read_csv(args.tags, encoding="utf-8-sig").fillna({"unsure": "", "note": ""})
+    paths = val_meta()["image_path"]
+    lab = {r["no"]: (f"#{r['no']} cut{int(r['cut'])} bg{int(r['bg_complex'])} worn{int(r['worn'])} "
+                     f"oth{int(r['other_garment'])}" + (f" ?{r['unsure']}" if r["unsure"] else ""), bool(r["unsure"]))
+           for _, r in t.iterrows()}
+    sdir = Path(args.tags).parent if args.out is None else Path(args.out)
+    sdir.mkdir(parents=True, exist_ok=True)
+    for k in range(0, len(t), 20):
+        save_sheet(t.iloc[k:k + 20], paths, sdir / f"review_{k // 20 + 1:02d}.jpg", lab)
+    u = t[t["unsure"] != ""]
+    for k in range(0, len(u), 20):
+        save_sheet(u.iloc[k:k + 20], paths, sdir / f"review_unsure_{k // 20 + 1:02d}.jpg", lab)
+    print(f"검토 시트 {(len(t) + 19) // 20}장, 애매 {len(u)}장 → {sdir}")
 
 
 def cmd_tag_rates(args):
-    t = pd.read_csv(args.tags, encoding="utf-8-sig")
-    missing = t[TAG_COLS].isna().any(axis=1).sum()
-    if missing:
-        print(f"주의: 태그가 빈 행 {missing}개는 제외합니다.")
-        t = t.dropna(subset=TAG_COLS)
-    t["is_wrong"] = (t["group"] == "wrong").astype(int)
+    """run 하나를 골라 조건별 오류율을 추정합니다.
+    가중치: 오답 합집합의 이미지는 전부 봤으므로 1, '모든 run 정답' 표본은 w_sample.
+    --strict: unsure에 적힌 태그는 빈 값으로 보고 빼서 다시 계산(민감도 확인)."""
+    t = pd.read_csv(args.tags, encoding="utf-8-sig").fillna({"unsure": "", "note": ""})
+    col = f"pred__{args.run_label}"
+    if col not in t.columns:
+        raise SystemExit(f"{col} 열이 없습니다. 가능한 값: {[c[6:] for c in t.columns if c.startswith('pred__')]}")
+    t["is_wrong"] = (t[col] != t["label"]).astype(int)
+    t["weight"] = np.where(t["group"] == "wrong_any", 1.0, t["w_sample"])
     t["class"] = t["label"].map(lambda i: CLASS_NAMES[i])
 
-    def rates(d: pd.DataFrame) -> pd.Series:
+    def rates(d: pd.DataFrame) -> dict:
         w = d.loc[d["is_wrong"] == 1, "weight"].sum()
         c = d.loc[d["is_wrong"] == 0, "weight"].sum()
-        return pd.Series({"n_tagged": len(d), "wrong": int(w), "est_total": w + c,
-                          "est_err_rate": w / (w + c) if w + c else np.nan})
+        return {"n_tagged": len(d), "wrong": int(w), "est_images": w + c,
+                "est_err_rate": w / (w + c) if w + c else np.nan}
 
     rows = []
-    for col in TAG_COLS:
+    for tag in TAG_COLS:
+        d0 = t[t[tag].notna()]
+        if args.strict:
+            d0 = d0[~d0["unsure"].str.contains(tag)]
         for v in (0, 1):
-            d = t[t[col] == v]
-            rows.append({"tag": col, "value": v, "class": "ALL", **rates(d)})
+            d = d0[d0[tag] == v]
+            rows.append({"tag": tag, "value": v, "class": "ALL", **rates(d)})
             for cls, dc in d.groupby("class"):
-                rows.append({"tag": col, "value": v, "class": cls, **rates(dc)})
+                rows.append({"tag": tag, "value": v, "class": cls, **rates(dc)})
     res = pd.DataFrame(rows)
-    out = Path(args.tags).with_name("condition_rates.csv")
+    suffix = f"{args.run_label.replace('@', '_').replace('/', '_')}{'_strict' if args.strict else ''}"
+    out = Path(args.tags).with_name(f"condition_rates_{suffix}.csv")
     res.to_csv(out, index=False)
-    # 조건 비율의 클래스 구성(교란 요인 확인용)
     comp = pd.DataFrame({cls: np.average(d[TAG_COLS].astype(float), weights=d["weight"], axis=0)
-                         for cls, d in t.groupby("class")}, index=TAG_COLS).T
-    comp.to_csv(out.with_name("condition_prevalence_by_class.csv"))
+                         for cls, d in t.dropna(subset=TAG_COLS).groupby("class")}, index=TAG_COLS).T
+    comp.to_csv(Path(args.tags).with_name("condition_prevalence_by_class.csv"))
     print(res[res["class"] == "ALL"].to_string(index=False, float_format="%.3f"))
-    print("\n클래스별 조건 비율(가중):\n" + comp.to_string(float_format="%.2f"))
+    print("\n클래스별 조건 비율(가중 추정):\n" + comp.to_string(float_format="%.2f"))
     print(f"→ {out}")
 
 
@@ -346,14 +400,19 @@ def main():
     p.add_argument("--run", required=True)
     p.add_argument("--n", type=int, default=10)
     p = sub.add_parser("tag-template")
-    p.add_argument("--run", required=True)
+    p.add_argument("--runs", nargs="+", required=True)
+    p.add_argument("--tag", default="step6")
     p.add_argument("--n-correct", type=int, default=30)
-    p = sub.add_parser("tag-rates")
-    p.add_argument("--run", required=True)
+    p = sub.add_parser("tag-review")
     p.add_argument("--tags", required=True)
+    p.add_argument("--out")
+    p = sub.add_parser("tag-rates")
+    p.add_argument("--tags", required=True)
+    p.add_argument("--run-label", required=True, help="예: transfer_full@desktop")
+    p.add_argument("--strict", action="store_true")
     args = ap.parse_args()
     {"compare": cmd_compare, "errors": cmd_errors, "tag-template": cmd_tag_template,
-     "tag-rates": cmd_tag_rates}[args.cmd](args)
+     "tag-review": cmd_tag_review, "tag-rates": cmd_tag_rates}[args.cmd](args)
 
 
 if __name__ == "__main__":
