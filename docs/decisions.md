@@ -207,3 +207,18 @@
   - 고정한 층의 BN은 매 epoch `model.train()` 직후 eval로 되돌립니다(`src/model.py: set_frozen_bn_eval`). 학습 후 `bn1`, `layer3.1.bn2`, `layer4.1.bn2`의 running_mean이 바뀌었는지 `metrics.json`에 기록합니다.
   - 스모크 테스트(노트북, 2 epoch × 20 batch): FE는 세 층 모두 불변, Partial은 `layer4.1.bn2`만 변경, Full은 모두 변경으로 의도대로 동작했습니다.
 - 코드 변경: `val_predictions.csv`에 `p_0~p_4, top1_prob, top2_class, margin`을 추가했습니다(2장 2강 2-3, STEP 6~7 사례 선정용). 데스크탑 기준 run의 파일에는 이 열이 없습니다.
+
+### [2026-12-04] Scratch 조건 변경 결과: weight_decay 1e-4 (STEP 4)
+- 비교: 노트북 RTX 5060 Laptop, Python 3.14.7에서 같은 설정으로 돌린 쌍입니다(`outputs/analysis/step4_scratch_laptop/compare.md`). 바뀐 조건은 `weight_decay` 0 → 1e-4 하나입니다.
+
+  | run | best epoch | Val Macro F1 | Val Acc | Val loss 최저 (epoch) | 마지막 epoch Train loss / Val loss | 16~30 epoch Val F1 평균 ± 표준편차 |
+  |---|---|---|---|---|---|---|
+  | scratch_base (노트북) | 23 | 0.8848 | 0.8868 | 0.356 (21) | 0.075 / 0.494 | 0.859 ± 0.031 |
+  | scratch_wd (노트북) | 25 | 0.8804 | 0.8821 | 0.333 (26) | 0.178 / 0.406 | 0.856 ± 0.023 |
+
+- 관찰:
+  - weight decay를 넣자 Train loss가 덜 내려가고 마지막 Val loss가 0.494에서 0.406으로 낮아졌습니다. Val loss 최저점도 늦게(26 epoch), 더 낮게 나왔습니다. 과적합 진행이 느려진 것으로 봅니다.
+  - Val Macro F1은 오르지 않았습니다(0.8848 → 0.8804). 차이 0.004는 epoch 간 흔들림(표준편차 0.02~0.03)보다 작습니다.
+  - 오답은 각각 195장, 203장이고 113장이 겹칩니다. 바뀐 오답이 꽤 많아 run 간 무작위성이 큽니다.
+  - 같은 설정의 기준 run이 데스크탑 Python 3.12에서는 0.8901, 노트북 3.14.7에서는 0.8848로 0.005 차이가 납니다. 기기·환경이 달라도 이 정도 차이가 난다는 참고값입니다.
+- 판단: weight decay 1e-4는 loss 기준 과적합을 줄였지만 Macro F1을 개선하지 않았습니다. Scratch 대표 run은 같은 노트북 환경의 `scratch_base`(0.8848)로 두고 Transfer와 비교합니다. 0.01 안팎의 차이는 run 간 변동 범위 안으로 보고 우열을 단정하지 않습니다.
