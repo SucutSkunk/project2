@@ -181,3 +181,12 @@
   - 초반(4, 14, 21 epoch)에 Val 지표가 일시적으로 떨어지는 등 epoch 간 흔들림이 큽니다.
   - best(29 epoch)와 다른 epoch의 차이가 0.01 안팎이라, best epoch 선택에도 운이 섞여 있습니다.
 - 해석(가설): 16 epoch 이후는 과적합 구간으로 봅니다. 3장 노트의 "Train≫Val → weight decay, 증강 강화" 대응이 후보입니다. top↔jacket 혼동은 STEP 6 오류 분석 대상으로 넘깁니다.
+
+### [2026-12-04] Scratch 기준 run의 Python 버전이 다른 기기와 달랐음을 기록하고, 데스크탑 환경을 맞춤 (STEP 4)
+- 관찰: 위 Scratch 기준 run의 `outputs/runs/20261203-225913_scratch_base_desktop/env.json`에 `"python": "3.12.10"`이 기록되어 있습니다. 노트북 `.venv`와 CLAUDE.md의 기준은 Python 3.14.7입니다. torch 2.11.0+cu128, torchvision 0.26.0+cu128, scikit-learn 1.9.1은 같습니다. 데스크탑에는 이 3.12 환경이 `.venv_py312_backup`으로 남아 있고, 새로 만든 3.14.7 `.venv`에는 패키지가 설치되지 않은 상태였습니다. 3.12를 쓴 이유는 기록에 없습니다.
+- 결정:
+  - 데스크탑 `.venv`(Python 3.14.7)에 `requirements.txt`를 그대로 설치했습니다. 설치 후 확인: Python 3.14.7, torch 2.11.0+cu128, torchvision 0.26.0+cu128, scikit-learn 1.9.1, pandas 3.1.2, numpy 2.5.5, pillow 13.0.0, matplotlib 3.11.2, CUDA 사용 가능(RTX 4070 SUPER). 이후 실험은 두 기기 모두 이 버전으로 합니다.
+  - `.venv_py312_backup`은 기준 run 재현용으로 지우지 않고 보관합니다. `.gitignore`에 `.venv*/`를 추가해 Git 추적에서 뺐습니다.
+  - 기준 run 결과(Val Macro F1 0.8901)는 그대로 둡니다.
+- 근거: torch·torchvision·scikit-learn 버전과 설정은 같고 Python 버전만 달라서, 연산 결과가 크게 달라질 이유는 적습니다. 다만 확인하지 않았으므로 단정하지 않습니다.
+- 남은 일: 3.14.7 환경에서 기준 run을 다시 돌릴지는 정하지 않았습니다. Transfer 결과와 차이가 작아 비교 결론이 Python 버전 차이에 흔들릴 수 있다면 다시 돌려 확인합니다.

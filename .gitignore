@@ -28,6 +28,8 @@ wandb/
 __pycache__/
 *.py[cod]
 .venv/
+# 가상환경 백업 (예: 데스크탑 .venv_py312_backup, baseline 재현용 보관)
+.venv*/
 venv/
 .ipynb_checkpoints/
 
