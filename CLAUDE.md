@@ -97,6 +97,6 @@ Test(`split == "test"`, `images/test/`)는 최종 평가 전까지 **봉인** �
   - `src/`: 라이브러리 코드 (`data.py`: metadata 로딩, test는 `include_test=True`일 때만)
   - `scripts/`: 실행 스크립트. 저장소 루트에서 `python -m scripts.<name>`으로 실행
   - `configs/`: 실험 설정(json) / `outputs/runs/<run_id>/`: 실험별 로그·지표·그림
-  - `outputs/analysis/`: run 비교·오류 분석·VLM 결과 표
+  - `outputs/analysis/`: run 비교·오류 분석·VLM 결과 표. 어느 파일이 최종본인지는 `outputs/analysis/README.md`
   - `outputs/figures/`: 사진이 없는 그림만 커밋
   - 사진이 들어간 그림은 Git 제외: `outputs/samples/`, `outputs/runs/<run_id>/samples/`(.jpg)

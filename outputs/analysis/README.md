@@ -1,0 +1,62 @@
+# outputs/analysis 안내
+
+run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val만** 썼고, test는 쓰지 않았습니다. 사진이 들어간 그리드는 Git에서 제외되므로 여기에 없고, `outputs/samples/`와 `outputs/runs/<run_id>/samples/`에 있습니다.
+
+## 먼저 볼 것 (최종본)
+
+| 보고 싶은 것 | 파일 |
+|---|---|
+| Scratch vs Transfer 최종 비교 (지표, 효율, 클래스별 P/R/F1) | `step6_final/compare.md` |
+| Transfer 세 방식(FE / Partial / Full) 비교 | `step5_compare/compare.md` |
+| 과적합 점검 (5개 run) | `step6_final/overfit_check.csv` |
+| 조건(잘림·착용·다른 의류)별 오류율 | `step6/condition_rates_*.csv` |
+| VLM 관찰과 사람 대조 결과 | `step7/vlm_table.csv` |
+
+해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
+
+## 폴더별 내용
+
+### `step4_scratch_laptop/` — STEP 4, 중간 비교
+- Scratch 기준 run과 `weight_decay` 1e-4 run을 비교합니다. 둘 다 노트북 RTX 5060 Laptop에서 돌린 run입니다.
+- `decisions.md`의 "Scratch 조건 변경 결과" 기록이 이 폴더를 인용합니다. 결론은 weight decay를 넣지 않은 기준 run을 Scratch 대표로 둔다는 것입니다.
+
+### `step5_compare/` — STEP 5, 중간 비교
+- Transfer 세 방식과 Scratch 기준 run(데스크탑·노트북)을 비교합니다.
+- `scratch_base@desktop`은 Python 3.12로 돌린 초기 run이고, 같은 설정을 노트북에서 다시 돌린 `scratch_base@laptop`으로 대체됐습니다. 기록 보존용으로만 남겨 둡니다.
+- 데스크탑 run과 노트북 run의 시간 열은 서로 비교하지 않습니다.
+
+### `step6_final/` — STEP 6, 최종 비교
+- Scratch 대표(`scratch_base@laptop`)와 Transfer 대표(`transfer_full@desktop`)의 비교입니다. README와 보고서는 이 폴더를 인용합니다.
+- `overfit_check.csv`는 5개 run의 `history.csv`에서 계산했습니다. 스크립트로 남기지 않은 일회성 계산입니다.
+
+### `step6/` — STEP 6, 조건 태깅
+
+| 파일 | 내용 |
+|---|---|
+| `tagging_guide.md` | 태깅 기준 |
+| `condition_tags_template.csv` | 태깅 전 빈 표본 (Val 385장, 가중치 포함) |
+| `tags_part_A/B/C.csv` | 하위 에이전트 3개가 나눠 붙인 원본 태그 (중간 파일, 일치도 근거) |
+| `tagging_agreement.csv` | 공통 20장의 3명 일치율 |
+| `review_changes.csv` | 검토에서 바꾼 태그와 이유 |
+| `condition_tags.csv` | **최종 태그** (A/B/C 합치기 + 검토 반영) |
+| `condition_rates_<run>.csv` | 조건별 가중 오류율. `_strict`는 애매 표시 행을 뺀 값 |
+| `condition_prevalence_by_class.csv` | 클래스별 조건 비율 (클래스 교란 확인용) |
+
+- `tags_part_*`의 합치기, `tagging_agreement.csv`, `review_changes.csv`는 스크립트로 남기지 않았습니다. 나머지는 `scripts/analyze_val.py`가 만듭니다.
+
+### `step7/` — STEP 7, VLM 분석
+
+| 파일 | 내용 |
+|---|---|
+| `targets.csv` | VLM에 보낸 Val 38장과 선정 이유 (Full run 기준) |
+| `prompt.txt` | 프롬프트와 Pydantic 스키마 |
+| `vlm_raw.jsonl` | 응답 원문 (반복 호출 포함, 이미지 Base64는 저장하지 않음) |
+| `vlm_results.csv` | 응답을 필드별로 펼친 표 (반복 호출 5건 포함, 43행) |
+| `vlm_table.csv` | **최종 표**: 정답·예측, VLM 관찰, 분석자 가설, 사람 대조 결과 |
+
+- `scripts/vlm_analyze.py`가 만듭니다. VLM 결과는 가설 도출용이고, Ground Truth로 쓰지 않습니다.
+
+## 관련 위치
+- 그림(사진 없음): `outputs/figures/<tag>_curves.png`, `<tag>_class_f1.png`. 이름의 `<tag>`가 이 폴더 이름과 같습니다.
+- 오분류 사례 목록: `outputs/runs/20261204-112616_transfer_full_desktop/error_cases.csv` (`analyze_val.py errors`, STEP 7 VLM 대상 후보)
+- 만드는 명령: `scripts/analyze_val.py`와 `scripts/vlm_analyze.py`의 맨 위 docstring
