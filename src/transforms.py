@@ -8,6 +8,8 @@
   - 증강을 Padding보다 먼저 적용합니다. ColorJitter를 Padding 뒤에 두면 여백도 밝기가 바뀌어
     흰색이 아니게 되고, 여백 색이 이미지마다 달라집니다.
 - Val/Test: 고정 전처리 (증강 없음)
+- STEP 8 비교 실험용: resize="square"는 비율을 무시하고 224×224로 강제 Resize합니다(규칙.md ⚠️, 비교 실험으로만).
+  기본값은 "pad"이고, 기존 run 재현에는 영향이 없습니다.
 """
 from torchvision import transforms
 from torchvision.models import ResNet18_Weights
@@ -46,8 +48,20 @@ class ResizePad:
         return f"ResizePad(size={self.size}, fill={self.fill})"
 
 
-def build_transform(train: bool, aug: dict | None = None) -> transforms.Compose:
-    """train=True면 증강 포함. aug=None이면 DEFAULT_AUG."""
+RESIZE_MODES = ("pad", "square")
+
+
+def resize_step(mode: str = "pad"):
+    """pad: 비율 유지 Resize + 흰색 Padding (기본값) / square: 224×224 강제 Resize (종횡비 왜곡, 비교 실험용)."""
+    if mode == "pad":
+        return ResizePad(SIZE, PAD_FILL)
+    if mode == "square":
+        return transforms.Resize((SIZE, SIZE), interpolation=transforms.InterpolationMode.BILINEAR)
+    raise ValueError(f"resize는 {RESIZE_MODES} 중 하나여야 합니다: {mode}")
+
+
+def build_transform(train: bool, aug: dict | None = None, resize: str = "pad") -> transforms.Compose:
+    """train=True면 증강 포함. aug=None이면 DEFAULT_AUG. resize는 Train/Val에 똑같이 적용합니다."""
     steps = []
     if train:
         aug = DEFAULT_AUG if aug is None else aug
@@ -56,7 +70,7 @@ def build_transform(train: bool, aug: dict | None = None) -> transforms.Compose:
         if aug.get("color_jitter"):
             steps.append(transforms.ColorJitter(**aug["color_jitter"]))
     steps += [
-        ResizePad(SIZE, PAD_FILL),
+        resize_step(resize),
         transforms.ToTensor(),
         transforms.Normalize(IMAGENET_MEAN, IMAGENET_STD),
     ]

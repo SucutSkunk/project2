@@ -56,8 +56,9 @@ def seed_worker(worker_id: int):
 
 def make_loaders(cfg: dict):
     df = load_metadata()  # train/val만
-    train_ds = FashionDataset(df[df["split"] == "train"], build_transform(True, cfg.get("aug")))
-    val_ds = FashionDataset(df[df["split"] == "val"], build_transform(False))
+    resize = cfg.get("resize", "pad")  # STEP 8: "square"는 강제 Resize 비교 실험. Train/Val에 같은 방식
+    train_ds = FashionDataset(df[df["split"] == "train"], build_transform(True, cfg.get("aug"), resize))
+    val_ds = FashionDataset(df[df["split"] == "val"], build_transform(False, resize=resize))
     g = torch.Generator()
     g.manual_seed(cfg["seed"])
     nw = cfg["num_workers"]

@@ -12,6 +12,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | 조건(잘림·착용·다른 의류)별 오류율 | `step6/condition_rates_*.csv` |
 | 종횡비(H1)·밝기(H4)·저대비 가설 확인 | `step6_hypotheses/pull_toward_pred.csv` 외 |
 | VLM 관찰과 사람 대조 결과 | `step7/vlm_table.csv` |
+| STEP 8 크기 조정 방식 비교 (Padding vs 강제 Resize) | `step8_resize/compare.md` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
 
@@ -67,6 +68,11 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | `vlm_table.csv` | **최종 표**: 정답·예측, VLM 관찰, 분석자 가설, 사람 대조 결과 |
 
 - `scripts/vlm_analyze.py`가 만듭니다. VLM 결과는 가설 도출용이고, Ground Truth로 쓰지 않습니다.
+
+### `step8_resize/`, `step8_resize_hypotheses/` — STEP 8 첫 실험, 크기 조정 방식 비교
+- 노트북에서 돌린 기준 Full(Padding)과 강제 Resize Full의 비교입니다. 바꾼 요인은 크기 조정 방식 하나입니다.
+- `step8_resize/`는 `analyze_val.py compare`가, `step8_resize_hypotheses/`는 `hypothesis_check.py`(태그 분석 없이)가 만듭니다.
+- 예시 그리드(사진 포함)는 `outputs/samples/step8_resize/`에 있습니다(Git 제외, `scripts/resize_examples.py`).
 
 ## 관련 위치
 - 그림(사진 없음): `outputs/figures/<tag>_curves.png`, `<tag>_class_f1.png`. 이름의 `<tag>`가 이 폴더 이름과 같습니다.
