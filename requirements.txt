@@ -14,3 +14,5 @@ torchvision==0.26.0+cu128
 # STEP 7: VLM 분석 (5장 2강: OpenAI Responses API + Pydantic Structured Outputs). 노트북에서만 실행
 openai==3.63.0
 pydantic==2.14.4
+# STEP 8 추가 분석: Val 변형 검사의 SLIC 슈퍼픽셀(무늬 의존도). 분석 전용, 증강에 쓰지 않음 (규칙.md)
+scikit-image==0.26.0

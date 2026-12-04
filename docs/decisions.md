@@ -483,3 +483,38 @@
   - 오답 사진은 여전히 많이 바뀝니다. Padding 3 seed의 오답 중 세 seed 모두 틀린 사진은 39장뿐입니다.
 - 한계: 조건마다 3 seed라 표준편차 추정 자체가 거칩니다. seed는 가중치 초기화가 아니라(사전학습 가중치는 같음) fc 초기화, 데이터 순서, 증강을 바꿉니다.
 - 최종 모델 관련: 같은 설정 run이 여러 개가 되었으므로, 최종 체크포인트는 seed 결과를 보고 고르지 않고 **기존 대표 run(seed 42, 데스크탑 `20261204-112616_transfer_full_desktop`)을 그대로 쓰는 것**을 STEP 9에서 확정할 후보로 둡니다. Val이 가장 높은 seed를 고르면 Val에 맞춘 선택이 되기 때문입니다.
+
+### [2026-12-04] STEP 8 추가 분석을 STEP 9 전에 진행하기로 함
+- 배경: 데이터의 기본 성능이 높아서(Full 3 seed Macro F1 약 0.941), 팀은 성능보다 **과적합 완화, 강건성 검사, 오분류 분석**에 집중하기로 했습니다. 세 기준에서 비어 있는 부분은 다음과 같습니다.
+  - 과적합: 진단만 했고(STEP 6 보완), Full의 과신(Val loss 상승)을 줄이는 실험은 없었습니다.
+  - 강건성: 속성별 오류율(상관)만 봤고, 입력을 일부러 바꾸는 검사는 하지 않았습니다.
+  - 오분류: Padding 3 seed 모두 틀린 사진(39장)은 아직 분석하지 않았습니다.
+- 범위: (1) Val 변형 강건성 검사 (2) Full weight decay 실험 (3) 늘 틀리는 사진 분석 (4) STEP 8 run 과적합 재분석(사후 분석) (5) Grad-CAM. 늦어지면 (5)부터 뺍니다.
+- 승인된 기법: Val 변형 평가, SLIC(scikit-image), ECE, Grad-CAM. 쓰는 방식과 한계는 규칙.md "승인되어 쓰는 것 (STEP 8 추가 분석)"에 적었습니다. 모두 분석 도구이고, Val 변형 결과는 모델 선택에 쓰지 않습니다.
+- 기기: 병렬. 데스크탑 RTX 4070 SUPER는 (2) 학습과, 학습이 끝난 뒤 데스크탑 Full·weight decay 체크포인트에 대한 (1) 변형 검사를 맡습니다. 노트북 RTX 5060 Laptop은 스크립트 작성·검증과 (3)(4)(5)를 맡습니다. 같은 GPU에서 학습과 추론을 동시에 돌리지 않습니다(epoch 시간 기록 오염 방지).
+
+### [2026-12-04] Full weight decay 실험 (실험 전 기록)
+- 관찰: Full은 Train loss가 0.015까지 내려가고 Val loss가 1 epoch 최저(0.230) 이후 0.27~0.45 사이를 오르내렸습니다. Val F1은 떨어지지 않아 "분류 성능이 나빠지는 과적합"은 없지만, 확신도 1.00 근처의 오답이 많아 **오답에 대한 과신**이 있다고 해석했습니다(STEP 6 보완). 확신도를 검수 보조에 쓰려면 문제가 됩니다. Scratch에서는 weight decay 1e-4가 Val loss 상승과 Train−Val 차이를 줄였습니다(0.494→0.406, 0.119→0.074, F1은 비슷).
+- 가설: Full에 weight decay를 넣으면 가중치가 커지는 것을 억제해 과신이 줄고, Val loss와 ECE가 나아진다. Macro F1은 크게 바뀌지 않는다.
+- 실험: 바꾸는 요인은 `weight_decay` 0 → **1e-4** 하나입니다(STEP 4 Scratch_wd와 같은 값). 나머지(Transfer Full, Adam, lr 1e-3 / backbone 1e-4, 30 epoch, batch 32, 비율 유지 + Padding, 기본 증강)는 같습니다. 설정은 `configs/transfer_full_wd.json`, `_s43`, `_s44`이고 기존 `transfer_full*.json`과 `name`, `weight_decay`만 다릅니다.
+  - Adam의 `weight_decay`는 손실에 L2 항을 더하는 방식(AdamW의 분리형 감쇠가 아님)이고, fc·backbone 두 parameter group과 BN·bias를 포함한 모든 학습 파라미터에 걸립니다. Scratch_wd와 같은 방식입니다.
+- 기기·seed: 데스크탑 RTX 4070 SUPER, seed 42·43·44. 기준은 같은 기기의 기존 Full 3 run입니다.
+  - seed 42 `20261204-112616_transfer_full_desktop` / 43 `20261204-162755_transfer_full_s43_desktop` / 44 `20261204-163312_transfer_full_s44_desktop`
+  - seed가 같은 run끼리 짝을 짓습니다(데이터 순서·증강·fc 초기화가 같고 weight decay만 다름).
+- 지표 (모두 Val, best 체크포인트 = Val Macro F1 최고 epoch 기준. 곡선 지표는 `history.csv`):
+  - 주 지표
+    - **Val loss**: best epoch의 Val loss(판정용). 마지막 epoch Val loss, 최저 Val loss, 16~30 epoch 평균도 함께 적습니다.
+    - **Train−Val 차이**: Accuracy 차이(best / 마지막 epoch)와 loss 차이(Val loss − Train loss, best / 마지막 epoch)
+    - **ECE**: 15구간, top1 확률 기준, `val_predictions.csv`로 계산. reliability diagram을 함께 그립니다.
+    - **확신도 높은 오답 수**: top1 확률 ≥ 0.95인 오답
+  - 보조 지표: Macro F1, Accuracy, 클래스별 F1, 주요 혼동 쌍 수
+- **최종 모델 교체 조건 (결과를 보기 전에 정함).** 다음 세 가지를 모두 만족하면 STEP 9 최종 모델을 weight decay 모델로 바꿉니다.
+  1. Macro F1 차이가 seed 변동 안에 있음: weight decay 3 seed 평균 ≥ 기준 3 seed 평균 − 2 × 기준 표준편차(0.9414 − 2 × 0.0012 = **0.9390**). 더 높은 경우는 조건을 만족합니다.
+  2. best epoch의 Val loss가 **3 seed 모두**(같은 seed 쌍끼리 비교)에서 기준보다 낮음
+  3. ECE가 **3 seed 모두**(같은 seed 쌍끼리 비교)에서 기준보다 낮음
+  - 바꿀 때 최종 체크포인트는 **weight decay seed 42**입니다. seed 중 Val 최고값을 고르지 않습니다. 바꾸지 않으면 기존 대표 run(데스크탑 Full seed 42)을 유지합니다.
+  - 차이의 크기에 대한 최소 기준은 두지 않습니다. 대신 개선 폭이 작으면(예: 3 seed 모두 낮지만 차이가 seed 간 범위보다 작음) 결과 기록에 그대로 적고, "과신이 줄었다"를 강하게 주장하지 않습니다.
+- 알려진 한계·교란:
+  - Adam의 L2 방식은 적응 학습률로 나눠지므로 감쇠 효과가 약할 수 있습니다. backbone 학습률이 1e-4로 작아 backbone 쪽 효과는 더 작을 수 있습니다. 효과가 없으면 "이 강도·방식으로는 효과가 없다"까지만 말합니다.
+  - best epoch를 Val F1로 고르므로, best epoch가 seed마다 다르면 Val loss·ECE 비교에 epoch 차이가 섞입니다. 마지막 epoch 값과 16~30 epoch 평균을 함께 봐서 확인합니다.
+  - 기준 3 run은 이미 결과를 본 run입니다. 기준값은 바꾸지 않습니다.
