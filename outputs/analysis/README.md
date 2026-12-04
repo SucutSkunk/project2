@@ -13,6 +13,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | 종횡비(H1)·밝기(H4)·저대비 가설 확인 | `step6_hypotheses/pull_toward_pred.csv` 외 |
 | VLM 관찰과 사람 대조 결과 | `step7/vlm_table.csv` |
 | STEP 8 크기 조정 방식 비교 (Padding vs 강제 Resize) | `step8_resize/compare.md` |
+| STEP 8 약한 Crop 증강 (노트북 쌍 / 데스크탑 쌍) | `step8_crop/compare.md`, `step8_crop_desktop/compare.md` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
 
@@ -73,6 +74,12 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 - 노트북에서 돌린 기준 Full(Padding)과 강제 Resize Full의 비교입니다. 바꾼 요인은 크기 조정 방식 하나입니다.
 - `step8_resize/`는 `analyze_val.py compare`가, `step8_resize_hypotheses/`는 `hypothesis_check.py`(태그 분석 없이)가 만듭니다.
 - 예시 그리드(사진 포함)는 `outputs/samples/step8_resize/`에 있습니다(Git 제외, `scripts/resize_examples.py`).
+
+### `step8_crop/`, `step8_crop_desktop/` — STEP 8 두 번째 실험, 약한 Crop 증강
+- 같은 기기의 기준 Full과 약한 Crop Full의 비교입니다. 바꾼 요인은 Train 증강의 약한 Crop 하나입니다. 기기마다 한 폴더씩 있습니다.
+- `compare.md` 등은 `analyze_val.py compare`가, `cut_*.csv`는 `cut_compare.py`가 만듭니다.
+- `step8_crop/cut_fixed_set*.csv`(고정 집합 비교)는 노트북 쌍에서만 유효합니다. 데스크탑 기준 run은 STEP 6 태그 표본을 뽑은 run이라, `step8_crop_desktop/`에서는 `cut_weighted.csv`만 씁니다.
+- 확인 그리드(사진 포함)는 `outputs/samples/crop_check/`에 있습니다(Git 제외, `scripts/crop_check.py`).
 
 ## 관련 위치
 - 그림(사진 없음): `outputs/figures/<tag>_curves.png`, `<tag>_class_f1.png`. 이름의 `<tag>`가 이 폴더 이름과 같습니다.
