@@ -29,7 +29,7 @@
   - Crop으로 잘린 사례
   - subcategory 분포
   - README 1절의 가설 확인: subcategory별 대표 이미지가 클래스 정의와 맞는지, 혼동 쌍 subcategory(blouses·long_sleeved_tops, mini_and_short_dresses, wide-leg_and_palazzo_pants, maxi_skirts, waistcoats_and_gilets, sleeveless_and_tank_tops)가 실제로 비슷해 보이는지
-- 산출물: EDA 노트북 또는 스크립트, 그림, `data_check.md`의 "EDA 결과" 절
+- 산출물: EDA Jupyter 노트북 또는 스크립트, 그림, `data_check.md`의 "EDA 결과" 절
 - 완료 조건: 발견한 사실이 수치와 함께 `data_check.md`에 기록됨
 
 ## STEP 3. 품질·분할·전처리 [x]

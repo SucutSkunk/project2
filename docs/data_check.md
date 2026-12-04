@@ -220,7 +220,7 @@ README 1.3 혼동 쌍 가설 (`grid_pair_*.jpg`, subcategory별 무작위 10장,
 - `product_id`/`group_id`가 여러 분할에 걸친 경우 0건입니다(3절, test 포함 ID 비교만).
 
 ### 5.5 ID가 다른 유사 이미지 [수치 + 육안] (`python -m scripts.similarity_check` → `outputs/samples/similarity/`)
-- 방법: ImageNet ResNet18(`fc=Identity`, eval transform = 비율 유지 + 흰색 Padding)로 512차원 임베딩을 뽑고, L2 정규화한 뒤 코사인 유사도로 가장 가까운 이미지를 찾았습니다. RTX 5060 Laptop에서 27.7초 걸렸습니다.
+- 방법: ImageNet ResNet18(`fc=Identity`, eval transform = 비율 유지 + 흰색 Padding)로 512차원 임베딩을 뽑고, L2 정규화한 뒤 코사인 유사도로 가장 가까운 이미지를 찾았습니다. 노트북 RTX 5060 Laptop에서 27.7초 걸렸습니다.
 
 | 최근접 코사인 유사도 | n | 중앙값 | p99 | 최대 | ≥0.99 | ≥0.97 | ≥0.95 |
 |---|---|---|---|---|---|---|---|
