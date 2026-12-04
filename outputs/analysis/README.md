@@ -10,6 +10,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | Transfer 세 방식(FE / Partial / Full) 비교 | `step5_compare/compare.md` |
 | 과적합 점검 (5개 run) | `step6_final/overfit_check.csv` |
 | 조건(잘림·착용·다른 의류)별 오류율 | `step6/condition_rates_*.csv` |
+| 종횡비(H1)·밝기(H4)·저대비 가설 확인 | `step6_hypotheses/pull_toward_pred.csv` 외 |
 | VLM 관찰과 사람 대조 결과 | `step7/vlm_table.csv` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
@@ -43,6 +44,17 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | `condition_prevalence_by_class.csv` | 클래스별 조건 비율 (클래스 교란 확인용) |
 
 - `tags_part_*`의 합치기, `tagging_agreement.csv`, `review_changes.csv`는 스크립트로 남기지 않았습니다. 나머지는 `scripts/analyze_val.py`가 만듭니다.
+
+### `step6_hypotheses/` — STEP 6 보완, H1·H4·저대비 확인
+- `scripts/hypothesis_check.py`가 만듭니다. 화면 출력 전체는 `summary.txt`에 있습니다.
+
+| 파일 | 내용 |
+|---|---|
+| `train_class_medians.csv` | 클래스별 종횡비·밝기 Train 중앙값 (비교 기준) |
+| `aspect_within_class_bins.csv`, `brightness_within_class_bins.csv` | 클래스 안 3구간별 오류율 |
+| `pull_toward_pred.csv` | 오답이 예측 클래스 쪽 값에 더 가까운 비율과 기준선 |
+| `pull_toward_pred_by_cut.csv` | 위 비율을 잘림 태그로 나눈 값 (태그 표본 385장) |
+| `low_contrast.csv`, `low_contrast_images.csv` | 저대비 Val 15장의 오류율과 목록 |
 
 ### `step7/` — STEP 7, VLM 분석
 
