@@ -10,6 +10,9 @@
 - Val/Test: 고정 전처리 (증강 없음)
 - STEP 8 비교 실험용: resize="square"는 비율을 무시하고 224×224로 강제 Resize합니다(규칙.md ⚠️, 비교 실험으로만).
   기본값은 "pad"이고, 기존 run 재현에는 영향이 없습니다.
+- STEP 8 실험 2용: aug["crop_scale"]=[0.85, 1.0]이면 Train에만 약한 Crop(규칙.md ⚠️, scale ≥ 0.85)을 넣습니다.
+  원본 종횡비를 유지한 채 면적 비율 s만큼 무작위 위치에서 잘라냅니다(한 변은 최대 √0.85 ≈ 92%까지 줄어듦).
+  잘라낸 뒤 ResizePad를 거치므로 종횡비 왜곡은 없습니다. 키가 없으면 기존과 똑같습니다.
 """
 from torchvision import transforms
 from torchvision.models import ResNet18_Weights
@@ -48,6 +51,28 @@ class ResizePad:
         return f"ResizePad(size={self.size}, fill={self.fill})"
 
 
+class RandomCropKeepAspect:
+    """면적 비율 s ~ U(scale)로, 원본 종횡비를 유지한 채 무작위 위치를 잘라냅니다. 출력 크기는 원본보다 작고 Resize는 하지 않습니다."""
+
+    def __init__(self, scale=(0.85, 1.0)):
+        lo, hi = scale
+        if not (0.85 <= lo <= hi <= 1.0):
+            raise ValueError(f"약한 Crop만 허용합니다(0.85 ≤ scale ≤ 1.0, 규칙.md): {scale}")
+        self.scale = (lo, hi)
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        import random
+
+        w, h = img.size
+        side = random.uniform(*self.scale) ** 0.5
+        cw, ch = max(1, round(w * side)), max(1, round(h * side))
+        left, top = random.randint(0, w - cw), random.randint(0, h - ch)
+        return img.crop((left, top, left + cw, top + ch))
+
+    def __repr__(self) -> str:
+        return f"RandomCropKeepAspect(scale={self.scale})"
+
+
 RESIZE_MODES = ("pad", "square")
 
 
@@ -65,6 +90,8 @@ def build_transform(train: bool, aug: dict | None = None, resize: str = "pad") -
     steps = []
     if train:
         aug = DEFAULT_AUG if aug is None else aug
+        if aug.get("crop_scale"):
+            steps.append(RandomCropKeepAspect(tuple(aug["crop_scale"])))
         if aug.get("hflip_p", 0) > 0:
             steps.append(transforms.RandomHorizontalFlip(aug["hflip_p"]))
         if aug.get("color_jitter"):
