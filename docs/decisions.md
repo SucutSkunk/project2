@@ -222,3 +222,30 @@
   - 오답은 각각 195장, 203장이고 113장이 겹칩니다. 바뀐 오답이 꽤 많아 run 간 무작위성이 큽니다.
   - 같은 설정의 기준 run이 데스크탑 Python 3.12에서는 0.8901, 노트북 3.14.7에서는 0.8848로 0.005 차이가 납니다. 기기·환경이 달라도 이 정도 차이가 난다는 참고값입니다.
 - 판단: weight decay 1e-4는 loss 기준 과적합을 줄였지만 Macro F1을 개선하지 않았습니다. Scratch 대표 run은 같은 노트북 환경의 `scratch_base`(0.8848)로 두고 Transfer와 비교합니다. 0.01 안팎의 차이는 run 간 변동 범위 안으로 보고 우열을 단정하지 않습니다.
+
+### [2026-12-04] Transfer 세 방식 결과와 Transfer 대표 방식 선택 (STEP 5)
+- 실행: 데스크탑 RTX 4070 SUPER, Python 3.14.7. 설정은 위 "두 기기에 나눠 진행" 기록과 같습니다(`configs/transfer_{fe,partial,full}.json`). 비교 표는 `outputs/analysis/step5_compare/compare.md`, 곡선은 `outputs/figures/step5_compare_curves.png`에 있습니다.
+
+  | run | 학습 파라미터 | best epoch | Val Macro F1 | Val Acc | 16~30 epoch Val F1 평균 ± 표준편차 | Train−Val Acc (best) | Val loss 최저 / 마지막 |
+  |---|---|---|---|---|---|---|---|
+  | Scratch (데스크탑, 참고) | 11,179,077 | 29 | 0.8901 | 0.8908 | — | 0.086 | 0.342 / 0.48 안팎 |
+  | Transfer FE | 2,565 | 14 | 0.8803 | 0.8810 | 0.871 ± 0.004 | 0.012 | 0.344 / 0.370 |
+  | Transfer Partial (`layer4`) | 8,396,293 | 15 | 0.9333 | 0.9338 | 0.923 ± 0.006 | 0.055 | 0.225 / 0.506 |
+  | Transfer Full | 11,179,077 | 30 | **0.9415** | **0.9419** | 0.930 ± 0.007 | 0.054 | 0.230 / 0.283 |
+
+  - 클래스별 F1 (dress / jacket / pants / skirt / top): FE 0.869 / 0.865 / 0.937 / 0.907 / 0.823, Partial 0.943 / 0.915 / 0.965 / 0.955 / 0.889, Full 0.948 / 0.928 / 0.969 / 0.961 / 0.902
+  - BN 고정 확인: FE는 세 층 모두 불변, Partial은 `layer4.1.bn2`만 변경, Full은 모두 변경으로 의도대로 동작했습니다.
+  - 수렴: Val F1이 최고값 −0.01 안에 처음 들어간 epoch는 FE 5, Partial 4, Full 4입니다(데스크탑 Scratch는 19).
+  - 시간: 데스크탑에서 Train epoch당 FE 8.2s, Partial 7.9s, Full 7.8s, Scratch 7.8s입니다. FE도 줄지 않았으므로 이 설정에서는 GPU 연산보다 데이터 로딩이 시간을 좌우한다고 봅니다(검증하지 않은 해석). 학습 효율은 시간보다 학습 파라미터 수와 수렴 epoch로 해석합니다.
+- 관찰:
+  - FE는 Train−Val 차이가 0.012로 과적합이 거의 없지만, Val F1(0.880)이 Scratch와 비슷합니다. 고정된 ImageNet 특징만으로는 부족하다는 해석과 맞습니다. 특히 dress F1이 0.869로 가장 낮고 dress→top 혼동이 26건입니다.
+  - Partial과 Full은 4 epoch 만에 FE와 Scratch를 넘었고, 다섯 클래스 모두에서 F1이 더 높습니다.
+  - Full과 Partial의 best 차이는 0.008입니다. 같은 설정 Scratch의 기기 간 차이(0.005)와 비슷한 크기여서 best 하나로 우열을 단정하기 어렵습니다. 다만 16~30 epoch 평균도 Full이 0.007 높고, 클래스 5개 모두 Full이 높습니다.
+  - Partial은 Val loss가 1 epoch 최저(0.225) 이후 0.506까지 올랐지만 Full은 0.283에 머물렀습니다. 그런데도 Partial의 F1은 크게 떨어지지 않았으므로, loss 상승은 오답에 대한 과신이 커진 것일 수 있습니다(가설).
+  - 오답 수는 Scratch(데스크탑) 188, FE 205, Partial 114, Full 100입니다. Full 오답 100장 중 56장은 Scratch도 틀렸습니다.
+- 결정: Transfer 대표 방식은 **Full FT**로 합니다.
+  - 근거: Val Macro F1이 가장 높고, 후반 epoch 평균과 클래스 5개 모두에서 일관되게 높으며, Val loss가 덜 올라갔습니다. 학습 파라미터 수가 Scratch와 같아, Scratch와 비교할 때 차이를 가중치 초기화와 학습률 설정으로 좁힐 수 있습니다.
+  - 비용: Partial보다 학습 파라미터가 약 2.8M 많지만, 이 환경에서 epoch 시간 차이는 없었습니다.
+  - 한계: Full과 Partial의 차이는 run 간 변동 범위와 겹칠 수 있습니다. seed를 바꿔 반복하지 않았으므로 "Full이 확실히 낫다"고 단정하지 않습니다. Partial·Full은 backbone 학습률(1e-4)도 FE·Scratch와 달라서, 학습 범위만의 효과로 해석하지 않습니다.
+  - best가 마지막 30 epoch인 점(마지막 F1 = best)으로 보아 Full은 더 학습할 여지가 있을 수 있습니다. 최대 epoch는 고정 조건이므로 늘리지 않습니다.
+- 다음: STEP 6 오류 분석의 주 대상은 Transfer Full(데스크탑)과 Scratch(노트북 `scratch_base`)입니다. 두 run은 기기가 다르므로 시간은 비교하지 않습니다.

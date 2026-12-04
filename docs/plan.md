@@ -1,6 +1,6 @@
 # 작업 계획 (STEP 1~10)
 
-**현재 진행: STEP 4·5 (두 기기 병렬)**
+**현재 진행: STEP 6**
 
 - 각 STEP을 시작할 때 이 문서의 해당 항목만 읽습니다.
 - STEP을 마치면 제목의 `[ ]`를 `[x]`로 바꾸고, 위의 "현재 진행"을 갱신합니다.
@@ -44,7 +44,7 @@
 - 산출물: Dataset/전처리 코드, `data_check.md`의 "품질 점검 결과" 절, 전처리 선정 근거
 - 완료 조건: 전처리 결정과 근거가 `decisions.md`에 기록됨
 
-## STEP 4. Scratch 학습 [ ]
+## STEP 4. Scratch 학습 [x]
 - 목표: `resnet18(weights=None)`로 전체 학습한 기준 성능을 얻습니다.
 - 할 일:
   - 실제 Epoch당 시간을 측정해 최대 Epoch 결정 (느린 쪽인 노트북 기준. 최대 Epoch는 기기와 상관없이 같은 값으로 고정)
@@ -53,7 +53,7 @@
 - 산출물: 설정, 학습 곡선, Val 지표, 시간 기록
 - 완료 조건: 바뀐 조건과 결과가 `decisions.md`에 기록됨
 
-## STEP 5. Transfer 학습 [ ]
+## STEP 5. Transfer 학습 [x]
 - 목표: `ResNet18_Weights.DEFAULT`로 Transfer Learning을 학습합니다.
 - 할 일:
   - FE / Partial FT / Full FT 중 선택하고 근거 기록 (세 가지 모두 할 필요는 없음)
