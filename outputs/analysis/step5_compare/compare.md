@@ -50,11 +50,11 @@
 | top | short_sleeve_tops | 61 | 9 | 0.148 | jacket |
 | top | t-shirts | 34 | 5 | 0.147 | jacket |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 114,
  "mixed_rate": 0.15789473684210525,
@@ -92,11 +92,11 @@
 | dress | cocktail_dresses | 81 | 13 | 0.160 | skirt |
 | jacket | casual_jackets | 81 | 13 | 0.160 | top |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 122,
  "mixed_rate": 0.16897506925207756,
@@ -134,11 +134,11 @@
 | top | blouses | 68 | 7 | 0.103 | jacket |
 | dress | casual_and_day_dresses | 49 | 5 | 0.102 | top |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 73,
  "mixed_rate": 0.10110803324099724,
@@ -176,11 +176,11 @@
 | dress | casual_and_day_dresses | 49 | 4 | 0.082 | top |
 | pants | skinny_pants | 53 | 4 | 0.075 | skirt |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 67,
  "mixed_rate": 0.09279778393351801,
@@ -218,11 +218,11 @@
 | top | sleeveless_and_tank_tops | 49 | 8 | 0.163 | dress |
 | jacket | casual_jackets | 81 | 13 | 0.160 | top |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 121,
  "mixed_rate": 0.16759002770083103,

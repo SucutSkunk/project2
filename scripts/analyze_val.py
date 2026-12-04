@@ -136,12 +136,14 @@ def subcat_table(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def product_consistency(df: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
-    multi = df.groupby("product_id").filter(lambda g: len(g) >= 2)
+    # 상품당 사진은 1~2장이다(data_check.md 3절). 2장인 상품에서 두 사진의 예측 클래스가 다르면 불일치로 센다.
+    multi = df.groupby("product_id").filter(lambda g: len(g) == 2)
+    assert df.groupby("product_id").size().max() <= 2, "상품당 사진이 3장 이상인 상품이 있음: 불일치 정의를 다시 볼 것"
     g = multi.groupby("product_id").agg(n_img=("pred", "size"), n_pred=("pred", "nunique"),
                                         n_wrong=("correct", lambda s: int((~s).sum())), label=("label", "first"))
     mixed = g[g["n_pred"] > 1]
     summary = {
-        "products_with_2plus_images": len(g),
+        "products_with_2_images": len(g),
         "images_in_them": int(g["n_img"].sum()),
         "products_with_mixed_preds": len(mixed),
         "mixed_rate": len(mixed) / max(len(g), 1),
@@ -214,7 +216,7 @@ def cmd_compare(args):
                md_table(cp.head(8), ".3f"), "",
                "### subcategory 오류율 상위 10 (n≥10)", "",
                md_table(st[st["n"] >= 10].sort_values("err_rate", ascending=False).head(10), ".3f"),
-               "", "### 같은 상품 안 예측 불일치", "", "```", json.dumps(ps, ensure_ascii=False, indent=1), "```"]
+               "", "### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)", "", "```", json.dumps(ps, ensure_ascii=False, indent=1), "```"]
 
     if len(dfs) >= 2:  # run 간 오답 겹침
         labs = list(dfs)

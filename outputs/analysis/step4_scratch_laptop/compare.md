@@ -44,11 +44,11 @@
 | top | sleeveless_and_tank_tops | 49 | 8 | 0.163 | dress |
 | jacket | casual_jackets | 81 | 13 | 0.160 | top |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 121,
  "mixed_rate": 0.16759002770083103,
@@ -86,11 +86,11 @@
 | jacket | padded_and_down_jackets | 34 | 5 | 0.147 | top |
 | dress | casual_and_day_dresses | 49 | 7 | 0.143 | top |
 
-### 같은 상품 안 예측 불일치
+### 같은 상품 안 예측 불일치 (사진 2장인 상품 중 두 사진의 예측 클래스가 다른 상품)
 
 ```
 {
- "products_with_2plus_images": 722,
+ "products_with_2_images": 722,
  "images_in_them": 1444,
  "products_with_mixed_preds": 118,
  "mixed_rate": 0.1634349030470914,
