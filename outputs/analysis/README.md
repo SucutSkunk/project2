@@ -20,6 +20,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | STEP 8 추가: STEP 8 run 과적합 재분석 (사후 분석) | `step8_overfit_posthoc/overfit_metrics.csv` |
 | STEP 8 추가: Grad-CAM (jacket↔top) | `step8_gradcam/summary.txt` |
 | STEP 8 추가: label smoothing 0.1 (과적합·보정) | `step8_ls/overfit_metrics.csv`, `step8_ls/per_class_f1.csv` |
+| STEP 8 추가: 회전·Grayscale 증강 (강건성·과적합) | `step8_rotgray/robust_summary.csv`, `step8_rotgray/overfit_metrics.csv`, `step8_robust_rotgray/summary.csv` |
 | STEP 8 추가: jacket·top 앞/뒷모습 태깅과 시점별 오류율 | `step8_view/summary.txt`, `step8_view/view_rates.csv` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
@@ -129,3 +130,9 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 ### `step8_ls/` — STEP 8 추가 실험 (2), label smoothing 0.1
 - 데스크탑 Full 3 seed와 label smoothing 3 seed의 쌍 비교입니다. `overfit_metrics.csv`, `calibration_bins.csv`, `reliability_*.png`는 `scripts/overfit_check.py`가 만듭니다.
 - `per_class_f1.csv`(클래스별 F1, jacket↔top 혼동 수)는 스크립트로 남기지 않은 일회성 계산입니다.
+
+### `step8_robust_rotgray/`, `step8_rotgray/` — STEP 8 추가 실험 (3), 회전 ±10° + Grayscale 0.1
+- `step8_robust_rotgray/`: 회전·Gray 3 run의 변형 검사 원자료(`scripts/robustness_check.py`, 노트북 GPU). 형식은 `step8_robust_laptop/`과 같습니다.
+- `step8_rotgray/`: 노트북 Full 3 seed와의 쌍 비교.
+  - `robust_pairs.csv`, `robust_summary.csv`, `jt_pairs.csv`, `robust_compare.txt`: `scripts/robust_compare.py`
+  - `overfit_metrics.csv`, `calibration_bins.csv`, `reliability_*.png`: `scripts/overfit_check.py`

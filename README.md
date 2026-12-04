@@ -425,6 +425,19 @@ weight decay로 과신이 줄지 않아, 정답 확률을 1로 밀지 않는 lab
 - F1, Val loss, 과신 오답은 좋아졌지만 맞힌 예측의 확신도까지 0.98 → 0.88로 내려가 **과소 확신**이 되었고, ECE는 오히려 나빠졌습니다.
 - 미리 정한 조건 3개 중 ECE를 만족하지 못해 **최종 모델은 바꾸지 않았습니다**. 결과를 본 뒤 조건을 바꾸지 않았습니다.
 
+#### 8.3.8 회전 ±10° + Grayscale 증강 (노트북 3 seed 쌍)
+변형 검사(8.3.5)에서 약했던 회전·회색조를 학습 증강에 넣었습니다. 두 요인을 함께 넣었으므로 원인을 하나로 돌리지 않습니다(`outputs/analysis/step8_rotgray/`, `step8_robust_rotgray/`).
+
+| 노트북 3 seed 평균 | Full | + 회전·Gray |
+|---|---|---|
+| 깨끗한 Val Macro F1 | 0.9412 | 0.9356 (3쌍 모두 낮음, 기준 0.9381 미달) |
+| best epoch Val loss | 0.251 | 0.322 |
+| Δ 회전 ±10° / Grayscale (학습에 넣은 변형) | −0.048 / −0.056 | **−0.007 / −0.019** |
+| Δ SLIC 거친 / Crop 0.85 / 밝기 ×1.4 (넣지 않은 변형) | −0.109 / −0.034 / −0.049 | −0.124 / −0.032 / −0.047 |
+
+- 학습에서 본 회전·회색조에는 강해졌지만, 보지 않은 변형에서는 3 seed 모두 나아진 것이 없었습니다(0/4). "일반적인 강건성"이 좋아졌다고 보지 않습니다.
+- 깨끗한 Val 성능이 낮아져 미리 정한 조건을 만족하지 못했으므로 **최종 모델은 바꾸지 않았습니다**.
+
 ## 12. 실행 방법
 
 데이터셋은 저장소에 포함되지 않습니다 (Fashion200K 이용 조건). `fashion_dataset/`을 저장소 루트에 두세요.
@@ -457,6 +470,7 @@ python -m venv .venv
 | `scripts.overfit_check` | Val loss·Train−Val 차이·ECE·확신 높은 오답, reliability diagram | 8 추가 |
 | `scripts.always_wrong` | 여러 run이 모두 틀린 사진 분석 | 8 추가 |
 | `scripts.gradcam` | Grad-CAM (jacket↔top 사례, 그림은 Git 제외) | 8 추가 |
+| `scripts.robust_compare` | 변형 검사 결과를 기준 run과 seed 쌍으로 비교 | 8 추가 |
 | `scripts.view_check` | jacket·top 시점 태깅 시트(`sheets`)와 시점별 오류율(`analyze`) | 8 추가 |
 
 ```powershell

@@ -788,3 +788,28 @@
   - Val loss가 16~30 epoch 내내 낮게 유지되어(0.33 → 0.26), 후반에 Val loss가 오르는 모습은 줄었습니다. 다만 Train−Val Accuracy 차이(마지막 epoch)는 0.053~0.064 → 0.058~0.071로 줄지 않았습니다. Train loss는 smoothing 때문에 비교하지 않습니다.
   - 클래스별 F1은 3 seed 평균으로 다섯 클래스 모두 같거나 높습니다(jacket +0.005, top +0.008). jacket→top은 평균 22.0 → 14.3장으로 줄고, top→jacket은 17.7 → 20.7장으로 늘었습니다. 줄어든 jacket→top의 일부가 반대 방향 혼동으로 옮겨 갔습니다.
 - 결정: 미리 정한 조건 ③을 만족하지 못했으므로 **최종 모델은 바꾸지 않습니다**(Full 데스크탑 seed 42 유지). 결과를 본 뒤 조건을 바꾸지 않습니다. 보고서에는 "label smoothing은 F1·Val loss·과신 오답을 개선했지만 과소 확신으로 ECE가 나빠졌다"는 실패하지 않은 측면과 실패한 측면을 함께 적습니다.
+
+### [2026-12-04] STEP 8 추가 실험 (3) 회전 ±10° + Grayscale 0.1 증강 결과
+- 실행: 노트북 RTX 5060 Laptop, `configs/transfer_full_rotgray{,_s43,_s44}.json` → `20261204-192854_transfer_full_rotgray_laptop`, `20261204-193648_transfer_full_rotgray_s43_laptop`, `20261204-194443_transfer_full_rotgray_s44_laptop` (각 7.8분). 기준은 노트북 Full 3 seed이고, 회전과 Grayscale **두 요인을 함께** 바꿨습니다.
+- 분석:
+  - `python -m scripts.robustness_check` → `outputs/analysis/step8_robust_rotgray/`
+  - `python -m scripts.robust_compare` → `outputs/analysis/step8_rotgray/robust_*.csv`, `jt_pairs.csv`. 기준 `step8_robust_laptop/`과 seed 쌍으로 비교합니다.
+  - `python -m scripts.overfit_check` → `outputs/analysis/step8_rotgray/overfit_metrics.csv` 외
+  - 변형 없음 예측과 `val_predictions.csv`의 일치율은 seed 42·44가 1.0, seed 43이 0.9988(2장)입니다. 반올림 수준의 GPU 연산 차이로 봅니다.
+- 깨끗한 Val:
+
+| seed | Macro F1 (Full → 회전Gray) | best epoch | best epoch Val loss | ECE | 확신 ≥ 0.95 오답 |
+|---|---|---|---|---|---|
+| 42 | 0.9410 → 0.9349 | 14 → 29 | 0.2377 → 0.3603 | 0.0336 → 0.0429 | 36 → 53 |
+| 43 | 0.9398 → 0.9332 | 9 → 24 | 0.2516 → 0.3053 | 0.0366 → 0.0419 | 42 → 49 |
+| 44 | 0.9429 → 0.9387 | 20 → 24 | 0.2626 → 0.3009 | 0.0378 → 0.0356 | 52 → 48 |
+
+  - Macro F1 평균 0.9356으로 "유지" 기준 0.9381에 **못 미칩니다**. 3쌍 모두 낮아졌습니다(−0.004 ~ −0.007). best epoch Val loss도 3쌍 모두 높아졌고, best epoch가 늦어졌습니다(평균 14 → 26).
+- 변형 검사 (3 seed 평균 Δ Macro F1, 기준 → 회전Gray):
+  - 학습에 넣은 변형: 회전 ±10° −0.051/−0.046 → −0.007/−0.007, 회전 ±5° −0.019/−0.022 → −0.002/−0.003, Grayscale −0.056 → −0.019. 다섯 가지 모두 **3 seed 모두** 하락이 줄었습니다. 예상한 결과입니다.
+  - 학습에 넣지 않은 변형: SLIC 세밀 −0.039 → −0.040, SLIC 거친 −0.109 → **−0.124**, Crop 0.85 −0.034 → −0.032, 밝기 ×1.4 −0.049 → −0.047. **3 seed 모두 하락이 줄어든 변형은 없습니다(0/4).** SLIC 거친은 오히려 더 떨어졌습니다.
+  - jacket↔top (3 seed 평균 오답 수): 깨끗한 Val에서 jacket→top 23.3 → 23.0, top→jacket 19.0 → 13.7. Grayscale에서는 top→jacket 49.0 → 16.3으로 크게 줄었지만 jacket→top은 19.3 → 27.3으로 늘었습니다. SLIC 거친의 jacket→top은 124.3 → 132.7로 늘었습니다.
+- 판단:
+  - 회전·회색조 하락이 줄어든 것은 **그 변형을 학습에서 본 효과**입니다. 학습에 넣지 않은 변형에서는 하락이 줄지 않았으므로, "일반적인 강건성"이 좋아졌다고 보지 않습니다.
+  - 깨끗한 Val 성능이 기준 아래로 내려갔고 Val loss도 높아졌습니다. 회전 때문인지 Grayscale 때문인지는 두 요인을 함께 넣었으므로 가리지 않습니다.
+  - 결정: 미리 정한 조건(깨끗한 Val "유지" + 학습에 넣지 않은 변형 2개 이상 개선)을 만족하지 못해 **최종 모델 교체를 제안하지 않습니다**. 최종 모델은 Full 데스크탑 seed 42로 유지합니다.
