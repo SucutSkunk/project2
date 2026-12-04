@@ -191,9 +191,9 @@
 - 근거: torch·torchvision·scikit-learn 버전과 설정은 같고 Python 버전만 달라서, 연산 결과가 크게 달라질 이유는 적습니다. 다만 확인하지 않았으므로 단정하지 않습니다.
 - 남은 일: 3.14.7 환경에서 기준 run을 다시 돌릴지는 정하지 않았습니다. Transfer 결과와 차이가 작아 비교 결론이 Python 버전 차이에 흔들릴 수 있다면 다시 돌려 확인합니다.
 
-### [2026-12-04] 노트북에서 epoch 시간을 재고 최대 epoch 30을 확정함 (STEP 4)
+### [2026-12-04] 노트북에서 epoch 시간을 재고 최대 epoch 30을 제안함 (STEP 4) — 사용자 검토 대기
 - 측정: `configs/scratch_base.json`을 노트북 RTX 5060 Laptop, Python 3.14.7에서 3 epoch 실행했습니다(`outputs/timing/20261204-111055_scratch_base_laptop`, Git 제외). Train은 epoch당 13.1~13.2s이고 첫 epoch는 28.9s였습니다. Val은 0.9s(첫 epoch 16.4s)입니다.
-- 결정: 최대 epoch는 **30으로 확정**합니다. 노트북에서 30 epoch는 약 7분입니다. Scratch와 Transfer 모두 기기와 상관없이 30을 씁니다.
+- 제안: 최대 epoch는 **30**으로 합니다 (이미 이 값으로 run을 돌림). 노트북에서 30 epoch는 약 7분입니다. Scratch와 Transfer 모두 기기와 상관없이 30을 씁니다.
 - 근거: 시간 제약이 작습니다. 데스크탑 기준 run에서 best가 29 epoch였고, Val loss 최저가 16 epoch였으므로 30이면 과적합 구간까지 곡선 전체를 볼 수 있습니다.
 
 ### [2026-12-04] STEP 4 튜닝과 STEP 5 Transfer를 두 기기에 나눠 진행함 (STEP 4·5)
@@ -208,7 +208,7 @@
   - 스모크 테스트(노트북, 2 epoch × 20 batch): FE는 세 층 모두 불변, Partial은 `layer4.1.bn2`만 변경, Full은 모두 변경으로 의도대로 동작했습니다.
 - 코드 변경: `val_predictions.csv`에 `p_0~p_4, top1_prob, top2_class, margin`을 추가했습니다(2장 2강 2-3, STEP 6~7 사례 선정용). 데스크탑 기준 run의 파일에는 이 열이 없습니다.
 
-### [2026-12-04] Scratch 조건 변경 결과: weight_decay 1e-4 (STEP 4)
+### [2026-12-04] Scratch 조건 변경 결과: weight_decay 1e-4 (STEP 4) — 사용자 검토 대기
 - 비교: 노트북 RTX 5060 Laptop, Python 3.14.7에서 같은 설정으로 돌린 쌍입니다(`outputs/analysis/step4_scratch_laptop/compare.md`). 바뀐 조건은 `weight_decay` 0 → 1e-4 하나입니다.
 
   | run | best epoch | Val Macro F1 | Val Acc | Val loss 최저 (epoch) | 마지막 epoch Train loss / Val loss | 16~30 epoch Val F1 평균 ± 표준편차 |
@@ -221,9 +221,9 @@
   - Val Macro F1은 오르지 않았습니다(0.8848 → 0.8804). 차이 0.004는 epoch 간 흔들림(표준편차 0.02~0.03)보다 작습니다.
   - 오답은 각각 195장, 203장이고 113장이 겹칩니다. 바뀐 오답이 꽤 많아 run 간 무작위성이 큽니다.
   - 같은 설정의 기준 run이 데스크탑 Python 3.12에서는 0.8901, 노트북 3.14.7에서는 0.8848로 0.005 차이가 납니다. 기기·환경이 달라도 이 정도 차이가 난다는 참고값입니다.
-- 판단: weight decay 1e-4는 loss 기준 과적합을 줄였지만 Macro F1을 개선하지 않았습니다. Scratch 대표 run은 같은 노트북 환경의 `scratch_base`(0.8848)로 두고 Transfer와 비교합니다. 0.01 안팎의 차이는 run 간 변동 범위 안으로 보고 우열을 단정하지 않습니다.
+- 판단 (제안): weight decay 1e-4는 loss 기준 과적합을 줄였지만 Macro F1을 개선하지 않았습니다. Scratch 대표 run은 같은 노트북 환경의 `scratch_base`(0.8848)로 두고 Transfer와 비교합니다. 0.01 안팎의 차이는 run 간 변동 범위 안으로 보고 우열을 단정하지 않습니다.
 
-### [2026-12-04] Transfer 세 방식 결과와 Transfer 대표 방식 선택 (STEP 5)
+### [2026-12-04] Transfer 세 방식 결과와 Transfer 대표 방식 선택 (STEP 5) — 사용자 검토 대기
 - 실행: 데스크탑 RTX 4070 SUPER, Python 3.14.7. 설정은 위 "두 기기에 나눠 진행" 기록과 같습니다(`configs/transfer_{fe,partial,full}.json`). 비교 표는 `outputs/analysis/step5_compare/compare.md`, 곡선은 `outputs/figures/step5_compare_curves.png`에 있습니다.
 
   | run | 학습 파라미터 | best epoch | Val Macro F1 | Val Acc | 16~30 epoch Val F1 평균 ± 표준편차 | Train−Val Acc (best) | Val loss 최저 / 마지막 |
@@ -243,7 +243,7 @@
   - Full과 Partial의 best 차이는 0.008입니다. 같은 설정 Scratch의 기기 간 차이(0.005)와 비슷한 크기여서 best 하나로 우열을 단정하기 어렵습니다. 다만 16~30 epoch 평균도 Full이 0.007 높고, 클래스 5개 모두 Full이 높습니다.
   - Partial은 Val loss가 1 epoch 최저(0.225) 이후 0.506까지 올랐지만 Full은 0.283에 머물렀습니다. 그런데도 Partial의 F1은 크게 떨어지지 않았으므로, loss 상승은 오답에 대한 과신이 커진 것일 수 있습니다(가설).
   - 오답 수는 Scratch(데스크탑) 188, FE 205, Partial 114, Full 100입니다. Full 오답 100장 중 56장은 Scratch도 틀렸습니다.
-- 결정: Transfer 대표 방식은 **Full FT**로 합니다.
+- 결정 (제안): Transfer 대표 방식은 **Full FT**로 합니다.
   - 근거: Val Macro F1이 가장 높고, 후반 epoch 평균과 클래스 5개 모두에서 일관되게 높으며, Val loss가 덜 올라갔습니다. 학습 파라미터 수가 Scratch와 같아, Scratch와 비교할 때 차이를 가중치 초기화와 학습률 설정으로 좁힐 수 있습니다.
   - 비용: Partial보다 학습 파라미터가 약 2.8M 많지만, 이 환경에서 epoch 시간 차이는 없었습니다.
   - 한계: Full과 Partial의 차이는 run 간 변동 범위와 겹칠 수 있습니다. seed를 바꿔 반복하지 않았으므로 "Full이 확실히 낫다"고 단정하지 않습니다. Partial·Full은 backbone 학습률(1e-4)도 FE·Scratch와 달라서, 학습 범위만의 효과로 해석하지 않습니다.
