@@ -395,6 +395,22 @@ Full 6 run(두 기기 × 3 seed)이 모두 틀린 사진은 24장(Val의 1.4%)�
 - SLIC은 무늬와 함께 단추·칼라 같은 작은 구조도 지우므로, "질감 의존"과 "작은 구조 단서 의존"을 구분하지 못합니다.
 - weight decay 모델도 하락 폭이 seed 변동 수준에서 비슷해, 강건성을 높였다고 보지 않습니다. 노트북 Full 3 seed와의 차이도 0.01 안입니다.
 
+#### 8.3.6 jacket·top 앞/뒷모습 (블라인드 태깅)
+Grad-CAM 사례가 8장뿐이라, Val jacket·top 674장 전부에 시점 태그(front/back/side/detail)를 붙였습니다. 태깅은 하위 에이전트 3개가 **정답·예측·클래스를 모른 채** 번호만 있는 시트를 보고 했습니다(`scripts/view_check.py`, `outputs/analysis/step8_view/`). 공통 20장에서는 3명이 모두 일치했습니다(쉬운 front가 16장이라 일치율이 높게 나왔을 수 있음).
+
+| Full 6 run 평균 | front | back | 
+|---|---|---|
+| jacket 오류율 (장수) | 0.058 (260) | **0.139** (54) |
+| jacket→top 비율 | 0.050 | **0.139** |
+| top 오류율 (장수) | 0.098 (236) | 0.069 (85) |
+| top→jacket 비율 | 0.057 | 0.035 |
+
+- jacket은 뒷모습에서 오류율이 약 2.4배이고, 늘어난 오답은 거의 모두 top입니다. jacket→top 오답의 약 1/3이 jacket 사진의 16%인 뒷모습에서 나옵니다.
+- top은 뒷모습에서 더 나빠지지 않았습니다. 뒷모습 자체보다 **jacket을 구분하는 앞여밈·라펠 단서가 사라지는 것**과 관련 있다는 해석과 맞습니다.
+- side·detail(8~15장)과 6 run 모두 틀린 사진(1~6장)은 표본이 작아 판단하지 않습니다. Train 시점 분포는 보지 않았습니다.
+- 블라인드 태그로 다시 보면 Grad-CAM의 jacket→top 8장은 back 5장, front 3장입니다(8.3.4의 "7장"은 정답을 보고 판단한 값).
+- 태그는 하위 에이전트 판단이고 사람 검토는 일부만 했습니다. 분석에만 쓰고 모델·설정은 바꾸지 않았습니다.
+
 ## 12. 실행 방법
 
 데이터셋은 저장소에 포함되지 않습니다 (Fashion200K 이용 조건). `fashion_dataset/`을 저장소 루트에 두세요.
@@ -427,6 +443,7 @@ python -m venv .venv
 | `scripts.overfit_check` | Val loss·Train−Val 차이·ECE·확신 높은 오답, reliability diagram | 8 추가 |
 | `scripts.always_wrong` | 여러 run이 모두 틀린 사진 분석 | 8 추가 |
 | `scripts.gradcam` | Grad-CAM (jacket↔top 사례, 그림은 Git 제외) | 8 추가 |
+| `scripts.view_check` | jacket·top 시점 태깅 시트(`sheets`)와 시점별 오류율(`analyze`) | 8 추가 |
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.similarity_check

@@ -19,6 +19,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | STEP 8 추가: 6 run 모두 틀린 사진 | `step8_always_wrong/summary.txt` |
 | STEP 8 추가: STEP 8 run 과적합 재분석 (사후 분석) | `step8_overfit_posthoc/overfit_metrics.csv` |
 | STEP 8 추가: Grad-CAM (jacket↔top) | `step8_gradcam/summary.txt` |
+| STEP 8 추가: jacket·top 앞/뒷모습 태깅과 시점별 오류율 | `step8_view/summary.txt`, `step8_view/view_rates.csv` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
 
@@ -107,3 +108,19 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 - 그림(사진 없음): `outputs/figures/<tag>_curves.png`, `<tag>_class_f1.png`. 이름의 `<tag>`가 이 폴더 이름과 같습니다.
 - 오분류 사례 목록: `outputs/runs/20261204-112616_transfer_full_desktop/error_cases.csv` (`analyze_val.py errors`, STEP 7 VLM 대상 후보)
 - 만드는 명령: `scripts/analyze_val.py`와 `scripts/vlm_analyze.py`의 맨 위 docstring
+
+### `step8_view/` — STEP 8 추가 실험 (1), jacket·top 앞/뒷모습
+- `scripts/view_check.py`가 만듭니다(`sheets` → 태깅 → `analyze`). Val jacket·top 674장, Full 6 run 예측을 씁니다.
+
+| 파일 | 내용 |
+|---|---|
+| `tagging_guide.md` | 시점 태깅 기준 (결과 전에 고정) |
+| `view_template.csv` | 태깅 담당에게 준 양식 (번호·담당만, 라벨·image_id 없음) |
+| `view_key.csv` | 번호 → image_id (분석용, 태깅 담당에게 주지 않음) |
+| `tags_part_A/B/C.csv` | 하위 에이전트 3개의 원본 태그 (공통 20장 포함) |
+| `agreement.txt` | 공통 20장 3명 일치율 |
+| `view_tags.csv` | **최종 태그** (공통은 다수결) |
+| `view_rates.csv`, `view_rates_sure.csv` | 클래스 × 시점별 오류율 (전체 / unsure 제외) |
+| `summary.txt` | 화면 출력 전체 |
+
+- 시트와 검토 시트(사진 포함)는 `outputs/samples/tagging/step8_view/`(Git 제외)에 있습니다.
