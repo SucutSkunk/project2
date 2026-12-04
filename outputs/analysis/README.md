@@ -14,6 +14,11 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | VLM 관찰과 사람 대조 결과 | `step7/vlm_table.csv` |
 | STEP 8 크기 조정 방식 비교 (Padding vs 강제 Resize) | `step8_resize/compare.md` |
 | STEP 8 약한 Crop 증강 (노트북 쌍 / 데스크탑 쌍) | `step8_crop/compare.md`, `step8_crop_desktop/compare.md` |
+| STEP 8 추가: Val 변형 강건성 검사 (분석 전용) | `step8_robust_desktop/summary.csv`(데스크탑 Full·weight decay), `step8_robust_laptop/`(노트북 Full, 검증·기기 간 참고) |
+| STEP 8 추가: Full weight decay 실험 (과적합·과신) | `step8_wd/overfit_metrics.csv` |
+| STEP 8 추가: 6 run 모두 틀린 사진 | `step8_always_wrong/summary.txt` |
+| STEP 8 추가: STEP 8 run 과적합 재분석 (사후 분석) | `step8_overfit_posthoc/overfit_metrics.csv` |
+| STEP 8 추가: Grad-CAM (jacket↔top) | `step8_gradcam/summary.txt` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
 
@@ -84,6 +89,19 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 ### `step5_seeds/`, `step8_resize_seeds/`, `full_device_seeds/` — seed 반복 (3 seed)
 - `scripts/seed_summary.py`가 만듭니다. `step5_seeds/`는 데스크탑 Full vs Partial, `step8_resize_seeds/`는 노트북 Padding vs 강제 Resize, `full_device_seeds/`는 같은 Full 설정의 노트북 vs 데스크탑(기기 간 재현성)입니다.
 - 최종본은 각 폴더의 `seed_groups.md`입니다. seed 42 하나로 만든 `step5_compare/`, `step8_resize/`는 중간 결과로 남겨 둡니다.
+
+### STEP 8 추가 분석 — 과적합 완화·강건성·오분류 (2026-12-04)
+- 팀이 성능보다 과적합 완화, 강건성 검사, 오분류 분석에 집중하기로 해서 추가한 분석입니다. 기록은 `decisions.md`의 "STEP 8 추가 분석" 항목들에 있습니다.
+
+| 폴더 | 내용 | 만드는 명령 |
+|---|---|---|
+| `step8_robust_laptop/`, `step8_robust_desktop/` | Val 변형 14가지(밝기·반전·Crop·회전·Grayscale·SLIC)에서 Macro F1 Δ, 예측 바뀐 비율, 클래스별 F1 Δ(`summary.csv`), 혼동 쌍 Δ(`pairs.csv`), 사진별 예측(`predictions.csv.gz`), none 예측 일치 검증(`check.csv`). **분석 전용, 모델 선택에 쓰지 않음** | `scripts/robustness_check.py` |
+| `step8_wd/` | Full vs Full + weight decay 1e-4 (데스크탑 3 seed 쌍): Val loss, Train−Val 차이, ECE, 확신 ≥ 0.95 오답, reliability diagram | `scripts/overfit_check.py` |
+| `step8_overfit_posthoc/` | STEP 8 실험 1·2 run의 같은 지표. 결과를 본 뒤 추가한 기준이라 사후 분석 | `scripts/overfit_check.py` |
+| `step8_always_wrong/` | Full 6 run(두 기기 × 3 seed)이 모두 틀린 24장 vs 일부만 틀린 212장 | `scripts/always_wrong.py` |
+| `step8_gradcam/` | 노트북 Full seed 42의 jacket↔top 오답·정답 각 8장 CAM 수치. 그림은 `outputs/samples/step8_gradcam/`(Git 제외) | `scripts/gradcam.py` |
+
+- 사진이 들어간 확인 그리드: `outputs/samples/robustness_check/`(변형 강도), `outputs/samples/step8_always_wrong/`, `outputs/samples/step8_gradcam/` (모두 Git 제외)
 
 ## 관련 위치
 - 그림(사진 없음): `outputs/figures/<tag>_curves.png`, `<tag>_class_f1.png`. 이름의 `<tag>`가 이 폴더 이름과 같습니다.
