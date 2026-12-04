@@ -768,3 +768,23 @@
   - Grad-CAM 사례와 대조하면, 앞선 Grad-CAM 분석의 jacket→top 오답 8장은 블라인드 태그로 back 5장, front 3장입니다. 앞선 기록의 "8장 중 7장이 뒷모습"은 정답·예측을 보고 판단한 것이므로, 이번 블라인드 태그를 우선합니다(방향은 같음). top→jacket 8장은 front 7장, side 1장입니다.
 - 한계: 시점 태그는 하위 에이전트의 판단입니다. 사람 검토는 일부만 했습니다. 이 세션에서 jacket back/side 검토 시트 1장(20장)을 봤을 때 태그가 사진과 맞았지만, 이것은 사람 검토가 아닙니다. 검토 시트 `outputs/samples/tagging/step8_view/review_{jacket,top}_backside_*.jpg`(Git 제외)로 사람이 확인할 수 있습니다. 시점은 착용 여부·잘림과 섞여 있을 수 있어 클래스 안에서만 비교했고, 인과를 단정하지 않습니다.
 - 결정: 분석 결과만 기록하고 모델·학습 설정은 바꾸지 않습니다. 보고서 오류 분석에서 "jacket→top 혼동의 일부는 뒷모습 사진에서 앞여밈 단서가 사라지는 것과 관련 있다"는 근거로 씁니다.
+
+### [2026-12-04] STEP 8 추가 실험 (2) label smoothing 0.1 결과
+- 실행: 데스크탑 RTX 4070 SUPER, `configs/transfer_full_ls{,_s43,_s44}.json` → `20261204-192911_transfer_full_ls_desktop`, `20261204-193359_transfer_full_ls_s43_desktop`, `20261204-193847_transfer_full_ls_s44_desktop` (커밋 4c6e872). 기준은 데스크탑 Full 3 seed이고, 바꾼 요인은 `label_smoothing` 하나입니다.
+- 지표: `python -m scripts.overfit_check` → `outputs/analysis/step8_ls/`(`overfit_metrics.csv`, `calibration_bins.csv`, seed 쌍별 reliability diagram 3장, `outputs/figures/step8_ls_reliability_*.png`). 클래스별 F1과 jacket↔top 혼동은 일회성 계산으로 `per_class_f1.csv`에 저장했습니다(스크립트로 남기지 않음).
+
+| seed | Macro F1 (Full → LS) | best epoch Val loss | ECE (15구간) | 확신 ≥ 0.95 오답 | 16~30 epoch Val loss 평균 | 맞힌 예측 평균 확신도 |
+|---|---|---|---|---|---|---|
+| 42 | 0.9415 → 0.9472 | 0.2832 → 0.2454 | 0.0370 → **0.0857** | 44 → 2 | 0.3364 → 0.2615 | 0.985 → 0.874 |
+| 43 | 0.9424 → 0.9469 | 0.2612 → 0.2446 | 0.0371 → **0.0771** | 45 → 1 | 0.3177 → 0.2566 | 0.983 → 0.882 |
+| 44 | 0.9402 → 0.9452 | 0.3437 → 0.2336 | 0.0460 → **0.0663** | 56 → 0 | 0.3310 → 0.2575 | 0.987 → 0.893 |
+
+- 교체 조건 확인 (실험 전 기록):
+  - ① Macro F1 평균 ≥ 0.9390: LS 평균 0.9464 → **만족** (3쌍 모두 +0.005 안팎으로 높음)
+  - ② best epoch Val loss 3쌍 모두 낮음 → **만족**
+  - ③ ECE 3쌍 모두 낮음 → **불만족**. 3쌍 모두 ECE가 1.4~2.3배로 나빠졌습니다.
+- 해석:
+  - ECE가 나빠진 방향은 **과소 확신**입니다. 맞힌 예측의 평균 확신도가 0.98대에서 0.87~0.89로 내려갔는데 Accuracy는 0.94대 그대로입니다. 실험 전 기록의 "알려진 점"에서 예상한 경우입니다. Full의 문제였던 과신(확신 ≥ 0.95 오답 44~56장)은 거의 사라졌지만(0~2장), 반대 방향으로 보정이 어긋났습니다.
+  - Val loss가 16~30 epoch 내내 낮게 유지되어(0.33 → 0.26), 후반에 Val loss가 오르는 모습은 줄었습니다. 다만 Train−Val Accuracy 차이(마지막 epoch)는 0.053~0.064 → 0.058~0.071로 줄지 않았습니다. Train loss는 smoothing 때문에 비교하지 않습니다.
+  - 클래스별 F1은 3 seed 평균으로 다섯 클래스 모두 같거나 높습니다(jacket +0.005, top +0.008). jacket→top은 평균 22.0 → 14.3장으로 줄고, top→jacket은 17.7 → 20.7장으로 늘었습니다. 줄어든 jacket→top의 일부가 반대 방향 혼동으로 옮겨 갔습니다.
+- 결정: 미리 정한 조건 ③을 만족하지 못했으므로 **최종 모델은 바꾸지 않습니다**(Full 데스크탑 seed 42 유지). 결과를 본 뒤 조건을 바꾸지 않습니다. 보고서에는 "label smoothing은 F1·Val loss·과신 오답을 개선했지만 과소 확신으로 ECE가 나빠졌다"는 실패하지 않은 측면과 실패한 측면을 함께 적습니다.

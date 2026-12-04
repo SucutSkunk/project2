@@ -19,6 +19,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | STEP 8 추가: 6 run 모두 틀린 사진 | `step8_always_wrong/summary.txt` |
 | STEP 8 추가: STEP 8 run 과적합 재분석 (사후 분석) | `step8_overfit_posthoc/overfit_metrics.csv` |
 | STEP 8 추가: Grad-CAM (jacket↔top) | `step8_gradcam/summary.txt` |
+| STEP 8 추가: label smoothing 0.1 (과적합·보정) | `step8_ls/overfit_metrics.csv`, `step8_ls/per_class_f1.csv` |
 | STEP 8 추가: jacket·top 앞/뒷모습 태깅과 시점별 오류율 | `step8_view/summary.txt`, `step8_view/view_rates.csv` |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
@@ -124,3 +125,7 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | `summary.txt` | 화면 출력 전체 |
 
 - 시트와 검토 시트(사진 포함)는 `outputs/samples/tagging/step8_view/`(Git 제외)에 있습니다.
+
+### `step8_ls/` — STEP 8 추가 실험 (2), label smoothing 0.1
+- 데스크탑 Full 3 seed와 label smoothing 3 seed의 쌍 비교입니다. `overfit_metrics.csv`, `calibration_bins.csv`, `reliability_*.png`는 `scripts/overfit_check.py`가 만듭니다.
+- `per_class_f1.csv`(클래스별 F1, jacket↔top 혼동 수)는 스크립트로 남기지 않은 일회성 계산입니다.
