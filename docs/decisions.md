@@ -190,3 +190,20 @@
   - 기준 run 결과(Val Macro F1 0.8901)는 그대로 둡니다.
 - 근거: torch·torchvision·scikit-learn 버전과 설정은 같고 Python 버전만 달라서, 연산 결과가 크게 달라질 이유는 적습니다. 다만 확인하지 않았으므로 단정하지 않습니다.
 - 남은 일: 3.14.7 환경에서 기준 run을 다시 돌릴지는 정하지 않았습니다. Transfer 결과와 차이가 작아 비교 결론이 Python 버전 차이에 흔들릴 수 있다면 다시 돌려 확인합니다.
+
+### [2026-12-04] 노트북에서 epoch 시간을 재고 최대 epoch 30을 확정함 (STEP 4)
+- 측정: `configs/scratch_base.json`을 노트북 RTX 5060 Laptop, Python 3.14.7에서 3 epoch 실행했습니다(`outputs/timing/20261204-111055_scratch_base_laptop`, Git 제외). Train은 epoch당 13.1~13.2s이고 첫 epoch는 28.9s였습니다. Val은 0.9s(첫 epoch 16.4s)입니다.
+- 결정: 최대 epoch는 **30으로 확정**합니다. 노트북에서 30 epoch는 약 7분입니다. Scratch와 Transfer 모두 기기와 상관없이 30을 씁니다.
+- 근거: 시간 제약이 작습니다. 데스크탑 기준 run에서 best가 29 epoch였고, Val loss 최저가 16 epoch였으므로 30이면 과적합 구간까지 곡선 전체를 볼 수 있습니다.
+
+### [2026-12-04] STEP 4 튜닝과 STEP 5 Transfer를 두 기기에 나눠 진행함 (STEP 4·5)
+- 나누는 방식: 비교할 run 쌍은 같은 기기에서 돌립니다.
+  - 노트북 RTX 5060 Laptop: `scratch_base` 재실행(Python 3.14.7) → `scratch_wd`. Scratch 변경 전후가 같은 기기, 같은 환경 쌍이 됩니다. 2026-12-04 기록의 "3.14.7 환경 재실행" 남은 일도 함께 해결됩니다.
+  - 데스크탑 RTX 4070 SUPER: `transfer_fe`, `transfer_partial`, `transfer_full`.
+- Scratch 조건 변경(1개): `weight_decay` 0 → **1e-4** (Adam, L2). 근거는 기준 run에서 16 epoch 이후 Train loss는 내려가고 Val loss는 오른 관찰입니다. 3장 노트의 "Train≫Val → weight decay" 대응을 따릅니다. 나머지 설정은 같습니다.
+- Transfer 학습 범위: 노트(2장 1강 1-5)의 실험 설계대로 FE / Partial(`layer4`) / Full을 모두 돌립니다. 데스크탑에서 각 5분 안팎이라 비용이 작습니다. 최종 Transfer 방식은 결과(Val Macro F1, Train−Val 차이, 학습 파라미터 수)를 보고 고르고 근거를 기록합니다.
+  - 학습 가능한 파라미터: FE 2,565 / Partial 8,396,293 / Full 11,179,077
+  - 학습률: FE는 fc만 학습하므로 Adam lr 1e-3(Scratch와 같음)입니다. Partial·Full은 fc 1e-3, backbone 1e-4로 나눴습니다(parameter group, 규칙.md ⚠️ 조건: 바뀐 조건으로 기록). 그래서 **FE와 Partial/Full 사이에는 학습 범위와 backbone 학습률이 함께 다릅니다.** 차이의 원인을 학습 범위 하나로 단정하지 않습니다.
+  - 고정한 층의 BN은 매 epoch `model.train()` 직후 eval로 되돌립니다(`src/model.py: set_frozen_bn_eval`). 학습 후 `bn1`, `layer3.1.bn2`, `layer4.1.bn2`의 running_mean이 바뀌었는지 `metrics.json`에 기록합니다.
+  - 스모크 테스트(노트북, 2 epoch × 20 batch): FE는 세 층 모두 불변, Partial은 `layer4.1.bn2`만 변경, Full은 모두 변경으로 의도대로 동작했습니다.
+- 코드 변경: `val_predictions.csv`에 `p_0~p_4, top1_prob, top2_class, margin`을 추가했습니다(2장 2강 2-3, STEP 6~7 사례 선정용). 데스크탑 기준 run의 파일에는 이 열이 없습니다.

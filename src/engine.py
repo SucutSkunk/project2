@@ -7,6 +7,7 @@ import time
 
 import numpy as np
 import torch
+from src.model import set_frozen_bn_eval
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_recall_fscore_support
 
 
@@ -17,6 +18,7 @@ def _sync(device):
 
 def train_one_epoch(model, loader, criterion, optimizer, device, max_batches: int | None = None) -> dict:
     model.train()
+    set_frozen_bn_eval(model)  # Transfer FE/Partial: 고정한 층의 BN 통계 유지 (scratch·full은 해당 층 없음)
     _sync(device)
     t0 = time.perf_counter()
     loss_sum, correct, n = 0.0, 0, 0
@@ -43,7 +45,7 @@ def evaluate(model, loader, criterion, device, max_batches: int | None = None) -
     _sync(device)
     t0 = time.perf_counter()
     loss_sum, n = 0.0, 0
-    labels, preds = [], []
+    labels, preds, probs = [], [], []
     for i, (x, y) in enumerate(loader):
         if max_batches is not None and i >= max_batches:
             break
@@ -53,6 +55,7 @@ def evaluate(model, loader, criterion, device, max_batches: int | None = None) -
         n += y.size(0)
         labels.append(y.cpu().numpy())
         preds.append(logits.argmax(1).cpu().numpy())
+        probs.append(torch.softmax(logits, 1).cpu().numpy())
     _sync(device)
     labels, preds = np.concatenate(labels), np.concatenate(preds)
     return {
@@ -62,6 +65,7 @@ def evaluate(model, loader, criterion, device, max_batches: int | None = None) -
         "sec": time.perf_counter() - t0,
         "labels": labels,
         "preds": preds,
+        "probs": np.concatenate(probs),
     }
 
 

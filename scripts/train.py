@@ -36,6 +36,7 @@ from src.model import build_model, count_params
 from src.transforms import build_transform
 
 ROOT = Path(__file__).resolve().parent.parent
+BN_CHECK = ("bn1", "layer3.1.bn2", "layer4.1.bn2")  # running_mean 변화 확인용 (고정 층은 불변이어야 함)
 
 
 def set_seed(seed: int):
@@ -68,7 +69,13 @@ def make_loaders(cfg: dict):
 
 
 def make_optimizer(cfg: dict, model: nn.Module):
-    params = [p for p in model.parameters() if p.requires_grad]
+    """학습 대상 파라미터만 넣습니다. backbone_lr가 있으면 fc와 backbone을 다른 학습률로 나눕니다(2장 1강 1-3)."""
+    if cfg.get("backbone_lr") is not None:
+        fc = [p for n, p in model.named_parameters() if p.requires_grad and n.startswith("fc.")]
+        bb = [p for n, p in model.named_parameters() if p.requires_grad and not n.startswith("fc.")]
+        params = [{"params": fc, "lr": cfg["lr"]}, {"params": bb, "lr": cfg["backbone_lr"]}]
+    else:
+        params = [p for p in model.parameters() if p.requires_grad]
     name = cfg["optimizer"].lower()
     if name == "adam":
         return torch.optim.Adam(params, lr=cfg["lr"], weight_decay=cfg.get("weight_decay", 0.0))
@@ -164,7 +171,8 @@ def main():
     log.addHandler(logging.StreamHandler(sys.stdout))
 
     train_loader, val_loader, val_ds = make_loaders(cfg)
-    model = build_model(cfg["mode"]).to(device)
+    model = build_model(cfg["mode"], train_scope=cfg.get("train_scope")).to(device)
+    bn_before = {k: model.get_submodule(k).running_mean.clone() for k in BN_CHECK}
     params = count_params(model)
     optimizer = make_optimizer(cfg, model)
     criterion = nn.CrossEntropyLoss()
@@ -189,7 +197,8 @@ def main():
                      "train_sec": tr["sec"], "val_sec": va["sec"]})
         flag = ""
         if va["macro_f1"] > best["macro_f1"]:
-            best = {"epoch": ep, "macro_f1": va["macro_f1"], "labels": va["labels"], "preds": va["preds"]}
+            best = {"epoch": ep, "macro_f1": va["macro_f1"], "labels": va["labels"], "preds": va["preds"],
+                    "probs": va["probs"]}
             torch.save({"model": model.state_dict(), "epoch": ep, "config": cfg}, out / "best.pt")
             flag = " *best"
         log.info(f"ep {ep:3d} | train loss {tr['loss']:.4f} acc {tr['acc']:.4f} | "
@@ -197,6 +206,8 @@ def main():
                  f"{tr['sec']:.1f}s+{va['sec']:.1f}s{flag}")
         pd.DataFrame(rows).to_csv(out / "history.csv", index=False)
     total_sec = time.perf_counter() - t_start
+    bn_unchanged = {k: bool(torch.equal(bn_before[k], model.get_submodule(k).running_mean)) for k in BN_CHECK}
+    log.info(f"BN running_mean unchanged after training: {bn_unchanged}")
 
     hist = pd.DataFrame(rows)
     m = detailed_metrics(best["labels"], best["preds"], CLASS_NAMES)
@@ -213,11 +224,19 @@ def main():
             "peak_gpu_mem_mb": torch.cuda.max_memory_allocated(device) / 2**20 if device.type == "cuda" else None,
         },
         "trainable_params": params["trainable"],
+        "bn_running_mean_unchanged": bn_unchanged,
     }
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     n = len(best["preds"])
-    pd.DataFrame({"image_id": val_ds.image_ids[:n], "label": best["labels"], "pred": best["preds"]}) \
-        .to_csv(out / "val_predictions.csv", index=False)
+    pred_df = pd.DataFrame({"image_id": val_ds.image_ids[:n], "label": best["labels"], "pred": best["preds"]})
+    probs = best["probs"]
+    for i in range(probs.shape[1]):
+        pred_df[f"p_{i}"] = probs[:, i]
+    srt = np.sort(probs, 1)
+    pred_df["top1_prob"] = srt[:, -1]
+    pred_df["top2_class"] = np.argsort(probs, 1)[:, -2]
+    pred_df["margin"] = srt[:, -1] - srt[:, -2]  # STEP 6~7 사례 선정용 (2장 2강 2-3)
+    pred_df.to_csv(out / "val_predictions.csv", index=False)
     plot_curves(hist, out / "curves.png", f"{cfg['name']} ({env['gpu']})")
     plot_cm(m["confusion_matrix"], out / "confusion_matrix.png",
             f"{cfg['name']} val, best ep {best['epoch']} (F1 {m['macro_f1']:.3f})")
