@@ -155,6 +155,147 @@ Padding이 맞닿는 이미지 가장자리의 밝기(L, 0~255)는 중앙값 215
   - Scratch와 Transfer를 비교하려면 기준 전처리를 먼저 고정해야 합니다.
 - 한계: Padding의 폭(= 종횡비)은 색과 관계없이 남습니다(Padding 비율 pants 0.57, dress 0.55, top 0.29). H1은 STEP 6에서 Val로 검증하고, 확인되면 STEP 8에서 Padding 색이나 크기 조정 방식을 단일 요인 실험으로 비교합니다.
 
+## 5. 두 방식의 조건과 비교
+
+모든 수치는 Val(1,722장) 기준입니다. 결정 과정은 `docs/decisions.md` 2026-12-03~04 기록에, 표 원본은 `outputs/analysis/`(안내: `outputs/analysis/README.md`)에 있습니다.
+
+### 5.1 공통 조건
+| 항목 | 값 |
+|---|---|
+| 모델 | ResNet18, 출력층 5개 클래스 |
+| 전처리·증강 | 4.2절과 같음 (모든 run 동일) |
+| 학습 | Adam, batch 32, 최대 30 epoch, seed 42, fp32, cudnn deterministic, early stopping 없음 |
+| best 선택 | Val Macro F1이 가장 높은 epoch |
+| 환경 | Python 3.14.7, torch 2.11.0+cu128 (`requirements.txt`) |
+
+- 실험 기기가 두 대입니다(노트북 RTX 5060 Laptop 8GB, 데스크탑 RTX 4070 SUPER 12GB). 설정은 8GB 기준으로 정해 두 기기에 똑같이 쓰고, **시간은 같은 기기에서 잰 run끼리만 비교합니다.** 학습 효율은 기기와 무관한 학습 파라미터 수와 수렴 epoch로 해석합니다.
+- 최대 epoch 30은 노트북 실측(epoch당 약 13s, 30 epoch 약 7분)을 보고 정했습니다.
+
+### 5.2 Scratch (STEP 4)
+- `resnet18(weights=None)` 전체 학습, lr 1e-3. 학습 파라미터 11,179,077개.
+- 조건 변경 1회: 기준 run에서 Train loss는 내려가는데 Val loss가 오르는 과적합을 보고 `weight_decay` 0 → 1e-4를 시험했습니다. 같은 노트북에서 돌린 쌍입니다.
+
+| run (노트북) | best epoch | Val Macro F1 | Val Acc | Val loss 최저 (epoch) / 마지막 |
+|---|---|---|---|---|
+| scratch_base | 23 | **0.8848** | 0.8868 | 0.356 (21) / 0.494 |
+| scratch_wd (1e-4) | 25 | 0.8804 | 0.8821 | 0.333 (26) / 0.406 |
+
+- weight decay는 Val loss 상승을 줄였지만 Macro F1은 오르지 않았습니다. 차이 0.004는 epoch 간 흔들림(표준편차 0.02~0.03)보다 작습니다. Scratch 대표는 `scratch_base`로 둡니다.
+- 같은 설정을 데스크탑(Python 3.12)에서 돌린 초기 run은 0.8901이었습니다. 기기·환경이 달라도 0.005 정도는 차이가 난다는 참고값입니다.
+
+### 5.3 Transfer (STEP 5)
+- `ResNet18_Weights.DEFAULT`로 FE / Partial(`layer4`) / Full을 모두 돌렸습니다(데스크탑). Partial·Full은 학습률을 fc 1e-3, backbone 1e-4로 나눴습니다.
+- FE는 `requires_grad=False`에 더해 고정한 층의 BN을 eval로 두었고, 학습 후 `running_mean`이 바뀌지 않았음을 확인했습니다(Partial은 `layer4`만, Full은 전부 변경).
+
+| run (데스크탑) | 학습 파라미터 | best epoch | 수렴 epoch | Val Macro F1 | Val Acc | Train−Val Acc |
+|---|---|---|---|---|---|---|
+| FE | 2,565 | 14 | 5 | 0.8803 | 0.8810 | 0.012 |
+| Partial | 8,396,293 | 15 | 4 | 0.9333 | 0.9338 | 0.055 |
+| **Full** | 11,179,077 | 30 | 4 | **0.9415** | **0.9419** | 0.054 |
+
+- 수렴 epoch: Val F1이 최고값 −0.01 안에 처음 들어간 epoch입니다.
+- **Full을 Transfer 대표로 골랐습니다.** Macro F1이 가장 높고, 16~30 epoch 평균(Full 0.930, Partial 0.923)과 클래스 5개 모두에서 일관되게 높으며, Val loss가 덜 올랐습니다(마지막 0.283 vs Partial 0.506). 학습 파라미터 수가 Scratch와 같아 비교하기도 좋습니다.
+- 한계: Full과 Partial의 차이(0.008)는 run 간 변동 범위와 겹칠 수 있고, seed 반복은 하지 않았습니다. FE와 Partial/Full 사이에는 학습 범위와 backbone 학습률이 함께 다르므로 차이를 학습 범위 하나로 설명하지 않습니다.
+
+### 5.4 Scratch vs Transfer Full (STEP 6)
+| | Scratch (노트북) | Transfer Full (데스크탑) |
+|---|---|---|
+| 학습 파라미터 | 11,179,077 | 11,179,077 |
+| 수렴 epoch | 21 | **4** |
+| Val Macro F1 | 0.8848 | **0.9415** |
+| Val Accuracy | 0.8868 | **0.9419** |
+| Train−Val Acc (best) | 0.072 | 0.054 |
+| 오답 | 195장 | 100장 |
+
+| 클래스별 F1 | dress | jacket | pants | skirt | top |
+|---|---|---|---|---|---|
+| Scratch | 0.912 | 0.835 | 0.951 | 0.930 | 0.797 |
+| Transfer Full | 0.948 | 0.928 | 0.969 | 0.961 | 0.902 |
+
+![Scratch vs Transfer Full 학습 곡선](outputs/figures/step6_final_curves.png)
+
+- **예측 성능**: 다섯 클래스 모두 Full이 높고, 차이는 jacket(+0.093)과 top(+0.105)에서 큽니다.
+- **학습 효율**: 학습 파라미터 수는 같고, Full은 4 epoch 만에 수렴했습니다(Scratch 21). 두 run은 기기가 달라 시간은 비교하지 않습니다.
+- **과적합**: Scratch는 21~23 epoch 이후 Val loss가 오르고 F1이 떨어졌습니다(마지막 0.852). Full은 Train loss가 0.015까지 내려가고 Val loss가 1 epoch 최저(0.230) 이후 0.27~0.45 사이를 오르내렸지만, Val F1은 3 epoch 이후 0.908~0.942 사이에서 흔들릴 뿐 내려가는 추세가 없었습니다(마지막 5 epoch 평균 0.930). loss로는 오답에 대한 과신 신호가 있지만, 분류 성능이 나빠지는 과적합은 30 epoch 안에서 보이지 않습니다(`outputs/analysis/step6_final/overfit_check.csv`).
+- 판단: Transfer Full이 예측 성능과 학습 효율 모두에서 낫습니다. 두 run은 기기·backbone 학습률이 다르고 seed 반복이 없어서 0.057 차이를 전부 사전학습 가중치 효과로 단정하지는 않습니다. 다만 기기 간 차이(0.005)보다 훨씬 크므로 결론은 유지합니다.
+
+## 6. 오류 분석
+
+Val만 썼습니다. 오분류 그리드는 사진이 들어가므로 저장소에 올리지 않았습니다(`outputs/runs/<run_id>/samples/`).
+
+### 6.1 혼동 쌍
+| 정답 → 예측 | Scratch | Transfer Full |
+|---|---|---|
+| top → jacket | 52 | 16 |
+| jacket → top | 30 | 20 |
+| top → dress | 19 | 15 |
+| pants → skirt | 16 | 14 |
+| dress → top | 12 | 10 |
+| jacket → dress | 12 | 3 |
+
+- Transfer가 주로 줄인 것은 **상의↔재킷 경계**입니다. **길이(상의↔원피스)와 실루엣(와이드 팬츠↔스커트) 혼동은 두 방식 모두에 남아 있습니다.** 1.3절의 예상 혼동 쌍 세 개가 모두 나타났고, dress↔skirt는 3건으로 적었습니다.
+- Full 오답 100장 중 60장은 Scratch도 틀렸습니다.
+
+### 6.2 세부 유형 (subcategory, Full, 10장 이상)
+- 오류율이 높은 유형: shirts 23%(→jacket), wide-leg_and_palazzo_pants 18%(→skirt), casual_jackets 15%(→top), sleeveless_and_tank_tops 14%(→dress)
+- Scratch에서 높던 fur_jackets 46%, blouses 34%, waistcoats 27%는 Full에서 15%, 12%, 10%로 줄었습니다.
+- 유형별 이미지가 13~80장이라 비율의 불확실성이 큽니다.
+
+### 6.3 같은 상품의 다른 사진
+- 사진이 2장인 Val 상품 722개 중 두 사진의 예측이 다른 상품은 Scratch 121개(16.8%), Full 67개(9.3%)입니다.
+- **Full 오답 100장 중 69장은 같은 상품의 다른 사진은 맞혔습니다.** 그래서 오류가 "상품 종류"보다 **사진 단위 조건(구도, 잘림, 보이는 범위)**에서 생긴다는 가설을 세웠습니다.
+
+### 6.4 사진 조건별 오류율
+- 방법: Val 385장(두 run 중 하나라도 틀린 235장 + 둘 다 맞힌 사진 중 클래스별 30장)에 조건 태그를 붙였습니다. 하위 에이전트 3개가 정답·예측을 모른 채 나눠 붙였고, 공통 20장의 3명 일치율은 cut 0.85, worn 0.90, other_garment 0.90입니다. 정답 표본에 가중치를 두어 Val 전체 오류율로 추정했습니다. 태그는 분석에만 쓰고 모델 입력이나 라벨로 쓰지 않습니다.
+
+| 조건 | 추정 장수 | Full 오류율 | Scratch 오류율 |
+|---|---|---|---|
+| 잘림 있음 | 283 | **0.162** | **0.243** |
+| 잘림 없음 | 1,439 | 0.038 | 0.088 |
+| 착용 사진 | 1,135 | 0.053 | 0.123 |
+| 상품 단독 | 587 | 0.068 | 0.094 |
+| 다른 옷이 보임 | 546 | 0.051 | 0.117 |
+| 다른 옷 없음 | 1,176 | 0.061 | 0.111 |
+
+- **잘림**: 다섯 클래스 모두, 두 모델 모두에서 잘린 사진의 오류율이 더 높았습니다. 잘림 비율이 클래스마다 달라서(top 0.30 ~ pants 0.04) 클래스 안에서 다시 나눠 봤고, 그래도 방향이 같았습니다.
+- **다른 옷**: 전체로는 차이가 거의 없지만, jacket은 다른 옷이 **안 보일 때** 오류율이 높았습니다(Full 0.172 vs 0.050). 받쳐 입은 상의가 "겉옷"이라는 단서가 된다는 가설을 세웠습니다(검증하지 않음).
+- **착용 여부**: 두 모델에서 방향이 일정하지 않고 차이도 작습니다.
+- **배경**: 복잡한 배경이 3장뿐이라 분석할 수 없었습니다.
+- 한계: 385장 표본의 추정치이고, 클래스별 칸은 13~92장입니다. cut은 일치율이 가장 낮은 태그입니다. 검토는 Claude 판단 위주라 사람 기준과의 일치는 확인하지 못했습니다.
+
+### 6.5 정리
+- 오류와 가장 분명하게 관련된 조건은 **잘림·근접 사진**입니다. 6.3(같은 상품의 다른 사진은 맞힘)과 그리드 관찰(옷의 일부만 보이는 근접 사진이 확신도 1.00 근처로 틀림)이 같은 방향입니다.
+- 아직 확인하지 않은 가설: 종횡비 지름길(H1), 밝기 단서(H4), 저대비 Val 15장의 오류율(4.1절)은 STEP 6에서 확인하지 않았습니다.
+- 그리드에 거의 같은 사진이 두 번 나온 경우가 있어, 오답 수가 사진 수만큼 부풀 수 있습니다. 상의처럼 보이는 dress 사례가 있지만 사진이 잘린 결과일 수 있어 라벨 오류로 판단하지 않았습니다.
+
+## 7. VLM 분석
+
+VLM 결과는 **가설 도출용**이고, Ground Truth나 확정된 원인으로 쓰지 않습니다.
+
+### 7.1 방법
+- 대상: Val 38장. Transfer Full 기준 클래스별 오답 최대 6장(확신도 높은 3 + margin 작은 3, skirt는 오답 4장뿐)과 정답 대조 2장입니다.
+- 모델: OpenAI Responses API + Pydantic 선택지형 스키마. 정답·예측 라벨, 파일 이름, subcategory는 보내지 않았습니다.
+- 질문 항목: 가장 큰 의류, 밑단 위치, 다리 분리·폭, 앞트임, 깃, 겹쳐 입음, 소매, 잘린 부위, 착용 여부, 배경. STEP 6 가설(잘림, 겹쳐 입음, 길이, 실루엣)을 확인하도록 골랐습니다.
+- 데이터 이용 조건: Fashion200K 저장소에는 Apache-2.0만 명시되어 있고, 이미지에도 적용되는지와 외부 서비스 전송 조건은 확인하지 못했습니다. 그래서 범위를 Val 38장으로 제한했고, Test는 보내지 않았습니다.
+- 프롬프트·스키마: `outputs/analysis/step7/prompt.txt` / 결과 표: `outputs/analysis/step7/vlm_table.csv`
+
+### 7.2 신뢰도 확인
+- 호출 38건 모두 성공했습니다(API 오류·파싱 실패·거부 0건).
+- 같은 질문 반복(5장): 가장 큰 의류·밑단 위치·겹쳐 입음·다리 폭은 5/5 같았고, 착용·다리 분리·앞트임·잘린 부위는 4/5, 배경은 3/5였습니다.
+- 사람 대조: Claude가 이미지를 보고 VLM 답을 대조했고, 사용자가 검토해 확정했습니다. 가장 큰 의류는 맞음 31 / 모호 6 / 틀림 1, 밑단 위치는 맞음 36 / 틀림 1 / 모호 1입니다.
+
+### 7.3 관찰과 가설
+| 관찰 | 연결되는 가설 |
+|---|---|
+| 밑단이 안 보임: 오답 14/28, 정답 대조 1/10 | 6.4의 "잘린 사진에서 오류가 많다"와 같은 방향. 근접 사진 2장은 VLM도 의류 종류를 unknown으로 답함 |
+| VLM도 모델 예측과 같은 의류로 본 오답 4장 (짧은 겉옷→top, 큘롯→skirt, 긴 시스루 상의→dress, 긴 셔츠→dress) | 외형만으로는 경계가 모호한 사례. 라벨 오류로 판단하지 않음 |
+| 와이드 팬츠→skirt 2장: VLM은 다리 분리 yes, 폭 wide로 답함 | 넓은 폭이 스커트 실루엣과 비슷하고 다리 사이 간격이 좁게 보임 |
+| 잘린 부위 "있음": 오답 19/28, 정답 6/10 | 분류와 상관없는 부위(허리선 등)도 잘림으로 답해서 이 필드만으로는 오답을 가르지 못함. 밑단 위치가 더 잘 구분함 |
+| jacket 오답 6장의 겹쳐 입음: yes 2, unknown 3, no 1 | 표본이 작아 6.4의 jacket 가설을 확인도 반박도 못함 |
+
+- 판단: VLM 결과는 STEP 6의 주된 가설(**잘리거나 근접한 사진에서 길이·실루엣 정보가 없어 틀린다**)과 같은 방향입니다. 38장 표본이므로 확정된 원인으로 쓰지 않습니다. 외형이 모호한 4장은 개선으로 줄이기 어려운 오류로 따로 봅니다.
+- STEP 8 후보: 잘린·근접 사진에 대한 대응(단일 요인 실험).
+
 ## 12. 실행 방법
 
 데이터셋은 저장소에 포함되지 않습니다 (Fashion200K 이용 조건). `fashion_dataset/`을 저장소 루트에 두세요.
@@ -165,7 +306,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m scripts.check_metadata
 ```
 
-모든 스크립트는 저장소 루트에서 실행하고, train/val만 읽습니다. 그림과 요약은 `outputs/samples/`(Git 제외)에 저장됩니다.
+모든 스크립트는 저장소 루트에서 실행하고, train/val만 읽습니다. 사진이 들어간 그림은 `outputs/samples/`와 `outputs/runs/<run_id>/samples/`(Git 제외)에 저장됩니다.
 
 | 스크립트 | 내용 | STEP |
 |---|---|---|
@@ -175,7 +316,26 @@ python -m venv .venv
 | `scripts.padding_check` | Padding 색 근거 (가장자리 밝기) | 3 |
 | `scripts.preprocess_check` | 전처리·증강 검증과 그리드 | 3 |
 | `scripts.similarity_check` | 임베딩 유사도 점검 (GPU 권장) | 3 |
+| `scripts.train` | 학습. 결과는 `outputs/runs/<run_id>/` | 4, 5 |
+| `scripts.analyze_val` | run 비교, 오분류 사례, 조건 태깅·조건별 오류율. 결과는 `outputs/analysis/<tag>/` | 6 |
+| `scripts.vlm_analyze` | VLM 대상 선정, 호출, 결과 표 (`.env`에 `OPENAI_API_KEY`, `VLM_MODEL` 필요) | 7 |
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.similarity_check
 ```
+
+STEP 4~6 재현 예시 (`<run_dir>`은 `outputs/runs/` 아래 생성된 폴더):
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.train --config configs/scratch_base.json
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.train --config configs/transfer_full.json
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.analyze_val compare --runs <scratch_run_dir> <full_run_dir> --tag step6_final
+```
+
+나머지 옵션(조건 태깅, VLM 단계별 실행)은 각 스크립트 맨 위 설명에 있습니다.
