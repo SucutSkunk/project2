@@ -249,3 +249,28 @@
   - 한계: Full과 Partial의 차이는 run 간 변동 범위와 겹칠 수 있습니다. seed를 바꿔 반복하지 않았으므로 "Full이 확실히 낫다"고 단정하지 않습니다. Partial·Full은 backbone 학습률(1e-4)도 FE·Scratch와 달라서, 학습 범위만의 효과로 해석하지 않습니다.
   - best가 마지막 30 epoch인 점(마지막 F1 = best)으로 보아 Full은 더 학습할 여지가 있을 수 있습니다. 최대 epoch는 고정 조건이므로 늘리지 않습니다.
 - 다음: STEP 6 오류 분석의 주 대상은 Transfer Full(데스크탑)과 Scratch(노트북 `scratch_base`)입니다. 두 run은 기기가 다르므로 시간은 비교하지 않습니다.
+
+### [2026-12-04] Scratch vs Transfer Full 최종 비교와 오분류 관찰 (STEP 6)
+- 대상: Scratch `scratch_base`(노트북 RTX 5060 Laptop) vs Transfer Full(데스크탑 RTX 4070 SUPER). 표는 `outputs/analysis/step6_final/compare.md`, 곡선은 `outputs/figures/step6_final_curves.png`, 오분류 그리드는 `outputs/runs/20261204-112616_transfer_full_desktop/samples/`(Git 제외)에 있습니다. 기기가 다르므로 시간은 비교하지 않습니다.
+
+  | run | 학습 파라미터 | best epoch | 수렴 epoch (best−0.01) | Val Macro F1 | Val Acc | Train−Val Acc (best) | 오답 |
+  |---|---|---|---|---|---|---|---|
+  | Scratch (노트북) | 11,179,077 | 23 | 21 | 0.8848 | 0.8868 | 0.072 | 195 |
+  | Transfer Full (데스크탑) | 11,179,077 | 30 | 4 | 0.9415 | 0.9419 | 0.054 | 100 |
+
+  - 클래스별 F1 (dress / jacket / pants / skirt / top): Scratch 0.912 / 0.835 / 0.951 / 0.930 / 0.797, Full 0.948 / 0.928 / 0.969 / 0.961 / 0.902. 다섯 클래스 모두 Full이 높고, 차이는 jacket(+0.093)과 top(+0.105)에서 큽니다.
+- 예측 성능:
+  - Scratch의 가장 큰 오류는 top↔jacket(top→jacket 52, jacket→top 30)입니다. Full에서는 각각 16, 20으로 줄었습니다. 반면 top→dress(19→15), pants→skirt(16→14), dress→top(12→10)은 거의 그대로입니다. Transfer가 주로 줄인 것은 상의·재킷 경계이고, **길이(상의↔원피스)와 실루엣(와이드 팬츠↔스커트) 혼동은 두 방식 모두에 남아 있습니다.**
+  - 오답 겹침: Full 오답 100장 중 60장은 Scratch도 틀렸습니다. 두 모델이 함께 틀리는 사진이 Full 오답의 다수입니다.
+- 학습 효율: 학습 파라미터 수는 같고, 수렴 epoch는 Full 4, Scratch 21입니다. Train−Val 차이도 Full이 작습니다.
+- subcategory (Full, n≥10): shirts 23%(→jacket), wide-leg_and_palazzo_pants 18%(→skirt), casual_jackets 15%(→top), sleeveless_and_tank_tops 14%(→dress). Scratch에서 높던 fur_jackets 46%, blouses 34%, waistcoats 27%는 Full에서 15%, 12%, 10%로 줄었습니다. n이 13~80이라 비율의 불확실성이 큽니다.
+- 같은 상품 내 예측 불일치 (Val에서 사진 2장 이상인 상품 722개):
+  - 불일치 상품 Scratch 121개(16.8%) → Full 67개(9.3%), 모든 사진이 틀린 상품 28 → 11개.
+  - Full 오답 100장 중 69장은 같은 상품의 다른 사진은 맞힌 경우입니다. 대부분의 오류가 "상품 종류"보다 **사진 단위 조건(구도, 잘림, 보이는 범위)**에 따라 생긴다는 가설을 세웁니다. 조건 태깅(진행 중)으로 확인합니다.
+- 오분류 그리드 관찰 (Full, 확신도 높은 오답 44장·낮은 오답 32장을 직접 봄, 일부 사례이므로 일반화하지 않음):
+  - 옷의 일부만 보이는 근접 사진(드레스 등판, 바지 허리 부분, 재킷 무늬 확대)이 확신도 1.00 근처로 틀립니다. 길이나 실루엣을 볼 수 없는 사진입니다.
+  - 길이가 긴 셔츠·블라우스, 민소매 상의가 dress로, 와이드 팬츠가 skirt로 예측됩니다. 위 혼동 쌍과 같은 방향입니다.
+  - 그리드 안에 거의 같은 사진이 두 번 나온 경우가 있습니다(셔츠→jacket, casual_jacket→skirt). 같은 상품의 중복에 가까운 사진으로 보이며, 이런 경우 오답 수가 사진 수만큼 부풀 수 있습니다.
+  - 상의처럼 보이는 dress 사례가 있지만, 사진이 잘린 결과일 수 있으므로 라벨 오류로 판단하지 않습니다.
+- 판단: Full이 Scratch보다 예측 성능(모든 클래스)과 학습 효율(수렴 epoch) 모두에서 낫습니다. 다만 두 run은 기기·Python 환경과 backbone 학습률이 다르고 seed 반복이 없으므로, 0.057의 F1 차이를 전부 사전학습 가중치 효과로 단정하지 않습니다. 0.01 안팎의 기기 간 차이보다 훨씬 크므로 "Transfer Full이 낫다"는 결론은 유지합니다.
+- 남은 일: 조건 태깅 검토 후 조건별 오류율(잘림·착용·다른 옷 포함) 기록, STEP 7 VLM으로 근접 사진·길이 혼동 가설 보조 확인. STEP 8 개선 후보는 이 두 결과를 보고 정합니다.
