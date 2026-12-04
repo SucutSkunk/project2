@@ -343,6 +343,39 @@ VLM 결과는 **가설 도출용**이고, Ground Truth나 확정된 원인으로
 - seed 반복 결과(8.1절, 5.3절)로 보면 같은 Full 설정의 seed 간 표준편차는 0.0012~0.0016입니다. 두 기기 모두에서 나온 −0.004~−0.005는 그 3배쯤이라 "약간 나빠졌을 가능성"이 더 그럴듯합니다.
 - 한계: 기기마다 run 1회, seed 하나입니다. 잘림 태그는 표본 385장이고, 데스크탑 쌍은 기준 run이 표본을 뽑은 run이라 가중 추정만 썼습니다.
 
+### 8.3 STEP 8 추가 분석: 과적합 완화·강건성·오분류
+데이터의 기본 성능이 높아서(Full 3 seed Macro F1 약 0.941), 팀은 성능보다 **과적합 완화, 강건성 검사, 오분류 분석**에 집중하기로 했습니다. 아래는 그 빈칸을 채우려고 STEP 9 전에 추가한 분석입니다. 강의 밖 기법(Val 변형 평가, SLIC, ECE, Grad-CAM)은 사용자 승인 후 `lecture_notes/규칙.md`에 이유와 한계를 적고 분석 도구로만 썼습니다. 기록은 `docs/decisions.md`의 "STEP 8 추가 분석" 항목, 결과 위치는 `outputs/analysis/README.md`에 있습니다.
+
+#### 8.3.1 과적합 완화: Full + weight decay 1e-4
+- **관찰:** Full은 Train loss 0.015까지 내려가고 Val loss가 1 epoch 이후 올라, 확신도 높은 오답(과신)이 많았습니다.
+- **가설:** weight decay를 넣으면 과신이 줄어 Val loss와 ECE가 나아지고, Macro F1은 크게 바뀌지 않는다.
+- **실험:** `weight_decay` 0 → 1e-4 하나만 바꿔 데스크탑에서 seed 42·43·44로 학습하고, 같은 기기의 기존 Full 3 seed와 seed끼리 짝지어 비교했습니다. **결과를 보기 전에 교체 조건을 정했습니다**: ① Macro F1 평균 ≥ 기준 평균 − 2 × 표준편차(0.9390), ② best epoch Val loss가 3쌍 모두 낮음, ③ ECE(15구간)가 3쌍 모두 낮음. 모두 만족하면 최종 모델을 weight decay seed 42로 바꿉니다.
+
+| 조건 (데스크탑, 3 seed) | Macro F1 | best epoch Val loss (s42 / s43 / s44) | ECE (s42 / s43 / s44) | 확신 ≥ 0.95 오답 (평균) |
+|---|---|---|---|---|
+| Full | 0.9414 ± 0.0011 | 0.283 / 0.261 / 0.344 | 0.037 / 0.037 / 0.046 | 48.3 |
+| Full + wd 1e-4 | 0.9393 ± 0.0037 | 0.324 / 0.239 / 0.257 | 0.046 / 0.036 / 0.037 | 45.3 |
+
+- **결과:** ①만 만족(0.9393 ≥ 0.9390)했고, ②·③은 seed 42에서 오히려 나빠져 만족하지 못했습니다. seed 44의 큰 개선은 best epoch가 30 → 15로 당겨진 것과 겹칩니다.
+- **판단:** **최종 모델을 바꾸지 않습니다.** 이 강도·방식(Adam의 L2형)의 weight decay로는 Full의 과신이 일관되게 줄지 않았습니다. 사전학습 가중치에서 시작하고 backbone 학습률이 작아 효과가 약했을 가능성이 있습니다(확인하지 않음).
+
+#### 8.3.2 STEP 8 실험의 과적합 지표 (사후 분석)
+과적합을 평가 기준으로 삼은 것은 8.1·8.2의 결과를 본 뒤이므로 사후 분석이고, 결정은 바꾸지 않습니다(`outputs/analysis/step8_overfit_posthoc/`).
+- 강제 Resize(노트북 3 seed)는 Padding보다 best epoch Val loss(0.31~0.32 vs 0.24~0.26), Train−Val 차이, ECE가 3 seed 모두 조금 높았습니다. Padding 유지와 같은 방향의 근거입니다.
+- 약한 Crop(두 기기 각 1 seed)은 Train loss를 올렸지만(덜 외움) Val loss·Train−Val 차이는 나아지지 않았고, ECE와 확신 높은 오답은 두 기기 모두 늘었습니다.
+
+#### 8.3.3 6 run 모두 틀린 사진
+Full 6 run(두 기기 × 3 seed)이 모두 틀린 사진은 24장(Val의 1.4%)이고, 한 run이라도 틀린 사진은 236장입니다(`outputs/analysis/step8_always_wrong/`).
+- 늘 틀리는 사진은 확신도가 높고(틀린 run 평균 top1 확률 0.94 vs 0.81), STEP 6 라벨 오류 후보 44장 중 16장, STEP 7 "사람도 모호" 4장 중 2장과 겹칩니다. 혼동 쌍 구성은 일부만 틀린 사진과 비슷합니다.
+- 유형(육안, 가설용)은 두 갈래입니다: **근접·일부만 보이는 사진 11장**(dress 상반신, 바지 허리, 원단 확대 — dress·pants의 늘 틀림은 전부 이 유형)과 **겉모습이 다른 클래스 쪽인 경계 의류 10장**(무늬 재킷·조끼·셔츠형 재킷 → top, 주머니 셔츠·니트 → jacket, 긴 상의 → dress).
+- 판단: 학습 설정 변경으로 줄이기 어려운 오류로 봅니다. 근접 사진은 입력에 정보가 없고, 경계 의류는 라벨 기준(판매 카테고리로 추정) 자체와 관련될 수 있습니다. 오분류만으로 라벨 오류를 확정하지 않습니다.
+
+#### 8.3.4 Grad-CAM: jacket ↔ top
+노트북 Full seed 42(최종 후보와 설정은 같고 run은 다름)의 `layer4` 마지막 블록으로 오답·정답 각 8장을 봤습니다(`outputs/analysis/step8_gradcam/`, 그림은 Git 제외).
+- CAM 질량 중 Padding에 실린 비율(0.12~0.17)은 Padding 면적(0.22~0.40)보다 작아, 주목은 주로 옷 위에 있습니다.
+- **jacket→top 오답 8장 중 7장이 재킷 뒷모습**이었고, jacket 정답은 대부분 앞모습으로 CAM이 칼라·앞여밈에 있었습니다. top→jacket 오답은 칼라·단추 여밈·가슴 주머니가 있는 셔츠가 많았습니다.
+- 가설: 모델은 칼라·앞여밈을 jacket의 단서로 쓰며, 그 단서가 없는 재킷 뒷모습에서 틀린다. 앞/뒷모습 태그로 확인하는 것은 향후 과제입니다. 8장씩이고 주목 영역은 원인의 증거가 아니므로 단정하지 않습니다.
+
 ## 12. 실행 방법
 
 데이터셋은 저장소에 포함되지 않습니다 (Fashion200K 이용 조건). `fashion_dataset/`을 저장소 루트에 두세요.
@@ -371,6 +404,10 @@ python -m venv .venv
 | `scripts.seed_summary` | seed 반복 run의 평균 ± 표준편차 요약 | 5, 8 |
 | `scripts.analyze_val` | run 비교, 오분류 사례, 조건 태깅·조건별 오류율. 결과는 `outputs/analysis/<tag>/` | 6 |
 | `scripts.vlm_analyze` | VLM 대상 선정, 호출, 결과 표 (`.env`에 `OPENAI_API_KEY`, `VLM_MODEL` 필요) | 7 |
+| `scripts.robustness_check` | Val 변형 강건성 검사 (분석 전용, GPU 권장, `--grid`로 확인 그리드) | 8 추가 |
+| `scripts.overfit_check` | Val loss·Train−Val 차이·ECE·확신 높은 오답, reliability diagram | 8 추가 |
+| `scripts.always_wrong` | 여러 run이 모두 틀린 사진 분석 | 8 추가 |
+| `scripts.gradcam` | Grad-CAM (jacket↔top 사례, 그림은 Git 제외) | 8 추가 |
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.similarity_check
