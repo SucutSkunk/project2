@@ -81,6 +81,10 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 - `step8_crop/cut_fixed_set*.csv`(고정 집합 비교)는 노트북 쌍에서만 유효합니다. 데스크탑 기준 run은 STEP 6 태그 표본을 뽑은 run이라, `step8_crop_desktop/`에서는 `cut_weighted.csv`만 씁니다.
 - 확인 그리드(사진 포함)는 `outputs/samples/crop_check/`에 있습니다(Git 제외, `scripts/crop_check.py`).
 
+### `step5_seeds/`, `step8_resize_seeds/`, `full_device_seeds/` — seed 반복 (3 seed)
+- `scripts/seed_summary.py`가 만듭니다. `step5_seeds/`는 데스크탑 Full vs Partial, `step8_resize_seeds/`는 노트북 Padding vs 강제 Resize, `full_device_seeds/`는 같은 Full 설정의 노트북 vs 데스크탑(기기 간 재현성)입니다.
+- 최종본은 각 폴더의 `seed_groups.md`입니다. seed 42 하나로 만든 `step5_compare/`, `step8_resize/`는 중간 결과로 남겨 둡니다.
+
 ## 관련 위치
 - 그림(사진 없음): `outputs/figures/<tag>_curves.png`, `<tag>_class_f1.png`. 이름의 `<tag>`가 이 폴더 이름과 같습니다.
 - 오분류 사례 목록: `outputs/runs/20261204-112616_transfer_full_desktop/error_cases.csv` (`analyze_val.py errors`, STEP 7 VLM 대상 후보)

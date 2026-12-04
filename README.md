@@ -195,7 +195,8 @@ Padding이 맞닿는 이미지 가장자리의 밝기(L, 0~255)는 중앙값 215
 
 - 수렴 epoch: Val F1이 최고값 −0.01 안에 처음 들어간 epoch입니다.
 - **Full을 Transfer 대표로 골랐습니다.** Macro F1이 가장 높고, 16~30 epoch 평균(Full 0.930, Partial 0.923)과 클래스 5개 모두에서 일관되게 높으며, Val loss가 덜 올랐습니다(마지막 0.283 vs Partial 0.506). 학습 파라미터 수가 Scratch와 같아 비교하기도 좋습니다.
-- 한계: Full과 Partial의 차이(0.008)는 run 간 변동 범위와 겹칠 수 있고, seed 반복은 하지 않았습니다. FE와 Partial/Full 사이에는 학습 범위와 backbone 학습률이 함께 다르므로 차이를 학습 범위 하나로 설명하지 않습니다.
+- **seed 반복 (3 seed, 데스크탑):** Full 0.9414 ± 0.0012, Partial 0.9371 ± 0.0038. best F1 범위는 겹치지만, 16~30 epoch 평균은 Full 세 run이 모두 Partial 세 run보다 높고 seed 간 흔들림도 작아서 **Full 선택을 유지**합니다. seed 42 한 번의 차이(0.008)는 평균 차이(0.004)보다 컸습니다. 표: `outputs/analysis/step5_seeds/seed_groups.md`
+- 한계: FE와 Partial/Full 사이에는 학습 범위와 backbone 학습률이 함께 다르므로 차이를 학습 범위 하나로 설명하지 않습니다.
 
 ### 5.4 Scratch vs Transfer Full (STEP 6)
 | | Scratch (노트북) | Transfer Full (데스크탑) |
@@ -322,7 +323,8 @@ VLM 결과는 **가설 도출용**이고, Ground Truth나 확정된 원인으로
 - **판단:**
   - 여백 폭 지름길이 오류의 주된 원인이라는 가설은 지지되지 않았습니다. 종횡비가 특이한 사진은 실루엣과 보이는 범위 때문에 어려운 것으로 봅니다(단정하지 않음).
   - 성능이 같으므로 옷 모양을 보존하는 **비율 유지 + Padding을 유지**합니다. 이 실험은 성능을 개선하지 못했지만, H1의 원인을 좁혔다는 점에서 기록합니다.
-- 한계: seed 반복 없이 run 1회씩 비교했습니다. 강제 Resize에서도 찌그러진 정도로 종횡비가 일부 남습니다.
+- **seed 반복 (3 seed, 노트북):** Padding 0.9413 ± 0.0016, 강제 Resize 0.9405 ± 0.0021로 범위가 겹칩니다. seed 42에서는 강제 Resize가 높았지만 평균은 Padding이 조금 높습니다. "성능은 같다"는 판단과 Padding 유지는 그대로입니다. 표: `outputs/analysis/step8_resize_seeds/seed_groups.md`
+- 한계: 강제 Resize에서도 찌그러진 정도로 종횡비가 일부 남습니다.
 
 ### 8.2 잘린·근접 사진 대응: 약한 Crop 증강
 - **관찰:** 잘린 사진(cut=1)의 오류율이 다섯 클래스 모두에서 높았고(6.4절), VLM에서도 밑단이 안 보이는 사진이 오답에 몰렸습니다(7절).
@@ -338,6 +340,7 @@ VLM 결과는 **가설 도출용**이고, Ground Truth나 확정된 원인으로
 
 - **결과:** 두 기기 모두 Macro F1이 0.004~0.005 낮아졌고, 잘린 사진의 오류는 줄지 않았습니다(노트북 고정 집합 cut=1 오답 31→35). 두 기기에서 같은 방향으로 나타난 변화는 jacket→top 증가입니다.
 - **판단:** 가설은 지지되지 않았습니다. 다만 규칙상 확대 강도가 약해서 "이 강도로는 효과 없음"까지만 말합니다. **약한 Crop은 채택하지 않고 기본 증강을 유지**합니다. jacket→top 증가는 가장자리가 잘리며 겉옷 단서가 줄었기 때문일 수 있다는 가설만 남깁니다(확인하지 않음).
+- seed 반복 결과(8.1절, 5.3절)로 보면 같은 Full 설정의 seed 간 표준편차는 0.0012~0.0016입니다. 두 기기 모두에서 나온 −0.004~−0.005는 그 3배쯤이라 "약간 나빠졌을 가능성"이 더 그럴듯합니다.
 - 한계: 기기마다 run 1회, seed 하나입니다. 잘림 태그는 표본 385장이고, 데스크탑 쌍은 기준 run이 표본을 뽑은 run이라 가중 추정만 썼습니다.
 
 ## 12. 실행 방법
@@ -365,6 +368,7 @@ python -m venv .venv
 | `scripts.resize_examples` | 크기 조정 방식 예시 그리드 (사진 포함, Git 제외) | 8 |
 | `scripts.crop_check` | 약한 Crop 확인 그리드 (사진 포함, Git 제외) | 8 |
 | `scripts.cut_compare` | 잘림 태그 기준 run 비교 (고정 집합·가중 추정) | 8 |
+| `scripts.seed_summary` | seed 반복 run의 평균 ± 표준편차 요약 | 5, 8 |
 | `scripts.analyze_val` | run 비교, 오분류 사례, 조건 태깅·조건별 오류율. 결과는 `outputs/analysis/<tag>/` | 6 |
 | `scripts.vlm_analyze` | VLM 대상 선정, 호출, 결과 표 (`.env`에 `OPENAI_API_KEY`, `VLM_MODEL` 필요) | 7 |
 
