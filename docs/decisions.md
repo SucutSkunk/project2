@@ -813,3 +813,19 @@
   - 회전·회색조 하락이 줄어든 것은 **그 변형을 학습에서 본 효과**입니다. 학습에 넣지 않은 변형에서는 하락이 줄지 않았으므로, "일반적인 강건성"이 좋아졌다고 보지 않습니다.
   - 깨끗한 Val 성능이 기준 아래로 내려갔고 Val loss도 높아졌습니다. 회전 때문인지 Grayscale 때문인지는 두 요인을 함께 넣었으므로 가리지 않습니다.
   - 결정: 미리 정한 조건(깨끗한 Val "유지" + 학습에 넣지 않은 변형 2개 이상 개선)을 만족하지 못해 **최종 모델 교체를 제안하지 않습니다**. 최종 모델은 Full 데스크탑 seed 42로 유지합니다.
+
+### [2026-12-05] STEP 9 최종 모델 선정과 체크포인트 고정 (Test 평가 전)
+- 결정: 최종 모델은 **Transfer Full FT, seed 42, 데스크탑 run `20261204-112616_transfer_full_desktop`**의 `best.pt`입니다.
+- 근거 (모두 Val 기준, 앞선 기록 요약):
+  - Scratch 대비: Val Macro F1 0.9415 vs 0.8848(노트북 `scratch_base`, 데스크탑 Scratch 0.8901), 다섯 클래스 모두 높고 jacket(+0.093)·top(+0.105) 차이가 큽니다. 학습 파라미터 수는 같고(11,179,077), 수렴 epoch(best−0.01)는 4 vs 21입니다(STEP 6).
+  - Transfer 방식: FE 0.8803, Partial 0.9333, Full 0.9415로 Full이 가장 높고 후반 epoch 평균·클래스별 F1도 일관되게 높았습니다(STEP 5). seed 3개 반복에서도 Full 0.9414 ± 0.0012 vs Partial 0.9371 ± 0.0038(데스크탑)입니다.
+  - 개선 실험 중 미리 정한 교체 조건을 만족한 것이 없습니다: 강제 Resize, 약한 Crop, weight decay 1e-4(조건 ②③ 불만족), label smoothing 0.1(F1·Val loss는 좋아졌지만 ECE 조건 ③ 불만족), 회전+Grayscale 증강(깨끗한 Val "유지" 기준 미달). label smoothing은 Val F1 평균이 0.9464로 더 높지만, 결과를 본 뒤 조건을 바꾸지 않는다는 원칙대로 채택하지 않습니다.
+  - seed 선택: 같은 설정 3 seed 중 Val이 가장 높은 seed(43, 0.9424)를 고르지 않고, 실험 전 대표 run으로 정한 seed 42를 씁니다(Val에 맞춘 선택 방지, 2026-12-04 기록).
+- 체크포인트 고정:
+  - 경로: `outputs/runs/20261204-112616_transfer_full_desktop/best.pt` (Git 제외, 데스크탑에만 있음)
+  - SHA256: `954ccb1f8cded6d9b97fe27e5bd187baaaff1330b8dd36e7efd6717a12c1f910`
+  - best epoch 30 / 설정: `mode=transfer, train_scope=full, epochs=30, batch_size=32, adam, lr=1e-3(fc), backbone_lr=1e-4, weight_decay=0, seed=42, num_workers=4, aug=null(기본 증강: HorizontalFlip + 약한 ColorJitter)`, 전처리는 비율 유지 Resize + Padding 224, ImageNet mean/std
+  - 환경: 데스크탑 RTX 4070 SUPER, Python 3.14.7, torch 2.11.0+cu128, torchvision 0.26.0+cu128
+- 평가 스크립트: `scripts/final_test.py`를 작성했습니다. 체크포인트 경로·SHA256을 코드에 고정하고, 해시가 다르면 실행하지 않습니다. test는 `--split test --confirm "최종 모델 확정, test 평가 진행"`일 때만 읽고, 결과 폴더 `outputs/final_test/`가 이미 있으면 거부합니다(1회).
+- 점검(Val만, test 미실행): `python -m scripts.final_test --split val` → Macro F1 0.9415, Acc 0.9419, loss 0.2832로 학습 때 `metrics.json`과 같고, `val_predictions.csv`와 예측 1722/1722 일치. 결과 `outputs/final_test_valcheck/`
+- 다음: 사용자가 "최종 모델 확정, test 평가 진행"이라고 명시하면 데스크탑에서 1회 실행하고, 결과를 본 뒤 재튜닝하지 않습니다.
