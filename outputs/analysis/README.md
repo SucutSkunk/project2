@@ -1,6 +1,6 @@
 # outputs/analysis 안내
 
-run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val만** 썼고, test는 쓰지 않았습니다. 사진이 들어간 그리드는 Git에서 제외되므로 여기에 없고, `outputs/samples/`와 `outputs/runs/<run_id>/samples/`에 있습니다.
+run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val만** 썼고, test는 쓰지 않았습니다. Test 결과는 이 폴더 밖 `outputs/final_test/`에 따로 있습니다(STEP 9, 1회). 사진이 들어간 그리드는 Git에서 제외되므로 여기에 없고, `outputs/samples/`와 `outputs/runs/<run_id>/samples/`에 있습니다.
 
 ## 먼저 볼 것 (최종본)
 
@@ -22,6 +22,8 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 | STEP 8 추가: label smoothing 0.1 (과적합·보정) | `step8_ls/overfit_metrics.csv`, `step8_ls/per_class_f1.csv` |
 | STEP 8 추가: 회전·Grayscale 증강 (강건성·과적합) | `step8_rotgray/robust_summary.csv`, `step8_rotgray/overfit_metrics.csv`, `step8_robust_rotgray/summary.csv` |
 | STEP 8 추가: jacket·top 앞/뒷모습 태깅과 시점별 오류율 | `step8_view/summary.txt`, `step8_view/view_rates.csv` |
+| STEP 8 추가: label smoothing 0.05 (Full·LS 0.1·LS 0.05 비교) | `step8_ls005/overfit_metrics.csv`, `step8_ls005/per_class_f1.csv` |
+| STEP 9: 최종 모델 Test 평가 (1회) | `../final_test/metrics.json` (Val 점검은 `../final_test_valcheck/`) |
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
 
