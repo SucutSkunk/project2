@@ -856,3 +856,27 @@
   - 보조: 확신 ≥ 0.95 오답 수, 맞힌 예측의 평균 확신도, 16~30 epoch Val loss 평균, reliability diagram(과신/과소 확신 방향), 클래스별 F1, jacket↔top 혼동
 - STEP 9와의 관계: 2026-12-05 STEP 9 기록의 체크포인트 고정은 이 실험 결과가 나올 때까지 보류합니다. 교체되면 `scripts/final_test.py`의 `FINAL_RUN`·`FINAL_SHA256`과 STEP 9 기록을 새 체크포인트로 고치고, Val 점검을 다시 합니다. Test는 그 전까지 열지 않습니다.
 - 한계: 3 seed라 ECE 차이가 seed 간 변동과 겹칠 수 있습니다(Full ECE 0.037~0.046). ③은 "3쌍 모두"라 우연에 의한 교체 가능성을 줄이는 조건입니다.
+
+### [2026-12-05] STEP 8 추가 실험 (4) label smoothing 0.05 결과
+- 실행: 데스크탑 RTX 4070 SUPER, Python 3.14.7, `configs/transfer_full_ls005{,_s43,_s44}.json` → `20261205-224917_transfer_full_ls005_desktop`, `20261205-225411_transfer_full_ls005_s43_desktop`, `20261205-225901_transfer_full_ls005_s44_desktop` (각 4.7~4.8분). 기준은 데스크탑 Full 3 seed이고, 바꾼 요인은 `label_smoothing` 하나입니다.
+- 지표: `python -m scripts.overfit_check` → `outputs/analysis/step8_ls005/`(`overfit_metrics.csv`, `calibration_bins.csv`, seed별 Full·LS 0.1·LS 0.05 reliability diagram 3장, `outputs/figures/step8_ls005_reliability_*.png`). 클래스별 F1과 jacket↔top 혼동은 일회성 계산으로 `per_class_f1.csv`에 저장했습니다. best epoch Val loss와 예측으로 다시 계산한 NLL의 차이는 0입니다.
+
+| seed | Macro F1 (Full → LS 0.05) | best epoch | best epoch Val loss | ECE (15구간) | 확신 ≥ 0.95 오답 | 16~30 epoch Val loss 평균 | 평균 top1 확률 / Accuracy (LS 0.05) |
+|---|---|---|---|---|---|---|---|
+| 42 | 0.9415 → 0.9461 | 30 → 11 | 0.2832 → 0.2097 | 0.0370 → **0.0392** | 44 → 5 | 0.3364 → 0.2271 | 0.910 / 0.947 |
+| 43 | 0.9424 → 0.9418 | 17 → 17 | 0.2612 → 0.2121 | 0.0371 → 0.0301 | 45 → 15 | 0.3177 → 0.2351 | 0.915 / 0.942 |
+| 44 | 0.9402 → 0.9506 | 30 → 13 | 0.3437 → 0.2002 | 0.0460 → 0.0440 | 56 → 4 | 0.3310 → 0.2129 | 0.907 / 0.951 |
+
+  - 참고(LS 0.1, 어제 기록): ECE 0.0857 / 0.0771 / 0.0663, 확신 ≥ 0.95 오답 2 / 1 / 0
+- 교체 조건 확인 (실험 전 기록):
+  - ① Macro F1 평균 ≥ 0.9390: LS 0.05 평균 0.9462 → **만족**
+  - ② best epoch Val loss 3쌍 모두 낮음: 0.21 안팎 vs 0.26~0.34 → **만족**
+  - ③ ECE 3쌍 모두 낮음: seed 43·44는 낮지만 **seed 42는 0.0392 > 0.0370으로 높음** → **불만족**
+- 해석:
+  - 0.1에서 크게 나빠졌던 ECE는 0.05에서 Full과 비슷한 수준으로 돌아왔습니다(평균 Full 0.0400, LS 0.05 0.0378). 확신 ≥ 0.95 오답은 3쌍 모두 크게 줄었고(44~56 → 4~15), best epoch Val loss와 16~30 epoch Val loss 평균도 3쌍 모두 낮습니다. 후반 Val loss 상승(과신)은 분명히 줄었습니다.
+  - 보정 방향은 여전히 **과소 확신**입니다. 상위 구간(0.93~1.0)에서 Accuracy 0.985~0.992인데 평균 확신도는 0.960~0.963이고, 전체 평균 top1 확률(0.91)이 Accuracy(0.94~0.95)보다 낮습니다. Full은 과신, LS 0.1은 큰 과소 확신, LS 0.05는 작은 과소 확신입니다.
+  - 클래스별 F1 3 seed 평균(dress / jacket / pants / skirt / top): Full 0.951 / 0.927 / 0.970 / 0.959 / 0.900 → LS 0.05 0.956 / 0.935 / 0.969 / 0.957 / 0.913. pants·skirt는 −0.001~−0.002로 거의 같고, 상체 의류(특히 top +0.014)가 올랐습니다. jacket→top 평균 22.0 → 17.3, top→jacket 17.7 → 16.0입니다.
+  - seed 42의 ECE 차이(+0.002)는 seed 간 변동(Full 0.037~0.046)보다 작아, "LS 0.05가 보정을 나쁘게 한다"는 근거는 아닙니다. 그러나 "3쌍 모두 낮음"이라는 미리 정한 조건을 만족하지 못했습니다.
+- 결정: **최종 모델은 바꾸지 않습니다**(Full 데스크탑 seed 42 유지). 결과를 본 뒤 조건을 바꾸지 않고, 다른 ε도 더 시험하지 않습니다(실험 전 기록). 2026-12-05 STEP 9의 체크포인트 고정(`20261204-112616_transfer_full_desktop`, SHA256 `954ccb1f…`)과 `scripts/final_test.py`는 그대로 유효합니다.
+- 보고서에 쓸 내용: label smoothing은 0.1·0.05 모두 Macro F1(+0.005 안팎), Val loss, 과신 오답을 개선했습니다. 0.05에서는 ECE도 Full과 비슷했지만, 미리 정한 "ECE 3쌍 모두 개선"을 seed 하나에서 근소하게 못 넘었습니다. 성능이 더 좋은 설정을 기준 때문에 채택하지 않은 사례로, 선택 편향을 막기 위한 판단 기준 고정의 비용으로 적습니다.
+- 한계: seed 3개, 1기기입니다. ECE는 15구간이고 Val의 약 70%가 최상위 구간에 몰려 있어, 상위 구간 몇 장의 차이에 크게 흔들립니다.
