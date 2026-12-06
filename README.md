@@ -2,7 +2,7 @@
 
 패션 상품 이미지를 5개 의류 유형(dress, jacket, pants, skirt, top)으로 분류합니다. 같은 ResNet18로 Scratch 학습과 Transfer Learning을 비교하고, 오분류 분석과 VLM 보조 분석을 거쳐 개선 실험을 한 뒤 최종 모델을 선정합니다.
 
-> 모든 수치는 실제 실행 결과입니다. 의사결정 기록 전체는 `docs/decisions.md`, 결과 파일 위치는 `outputs/analysis/README.md`에 있습니다.
+> 모든 수치는 실제 실행 결과입니다. 의사결정 기록 전체는 `docs/decisions.md`, 결과 파일 위치는 `outputs/analysis/README.md`에 있습니다. 보고서에 쓰인 용어 설명은 [`docs/용어정리.md`](docs/용어정리.md)에 있습니다.
 
 ## 목차
 1. 목적
