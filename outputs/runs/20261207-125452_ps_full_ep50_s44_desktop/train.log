@@ -1,0 +1,53 @@
+2026-12-07 12:54:52,771 run=20261207-125452_ps_full_ep50_s44_desktop gpu=NVIDIA GeForce RTX 4070 SUPER trainable=11,179,077 train=8523 val=1722
+2026-12-07 12:55:39,176 ep   1 | train loss 0.3772 acc 0.8640 | val loss 0.2127 acc 0.9210 F1 0.9207 | 26.7s+19.6s *best
+2026-12-07 12:55:47,929 ep   2 | train loss 0.1628 acc 0.9423 | val loss 0.2401 acc 0.9158 F1 0.9150 | 7.9s+0.9s
+2026-12-07 12:55:56,645 ep   3 | train loss 0.1190 acc 0.9569 | val loss 0.2174 acc 0.9280 F1 0.9278 | 7.8s+0.8s *best
+2026-12-07 12:56:05,327 ep   4 | train loss 0.0762 acc 0.9727 | val loss 0.2660 acc 0.9233 F1 0.9230 | 7.8s+0.8s
+2026-12-07 12:56:14,051 ep   5 | train loss 0.0654 acc 0.9751 | val loss 0.2847 acc 0.9210 F1 0.9203 | 7.9s+0.9s
+2026-12-07 12:56:22,781 ep   6 | train loss 0.0521 acc 0.9815 | val loss 0.2601 acc 0.9355 F1 0.9353 | 7.8s+0.8s *best
+2026-12-07 12:56:31,533 ep   7 | train loss 0.0476 acc 0.9829 | val loss 0.2645 acc 0.9361 F1 0.9356 | 7.8s+0.9s *best
+2026-12-07 12:56:40,248 ep   8 | train loss 0.0485 acc 0.9836 | val loss 0.2747 acc 0.9274 F1 0.9271 | 7.9s+0.9s
+2026-12-07 12:56:48,915 ep   9 | train loss 0.0343 acc 0.9884 | val loss 0.2655 acc 0.9222 F1 0.9222 | 7.8s+0.8s
+2026-12-07 12:56:57,594 ep  10 | train loss 0.0284 acc 0.9908 | val loss 0.3196 acc 0.9262 F1 0.9258 | 7.8s+0.8s
+2026-12-07 12:57:06,281 ep  11 | train loss 0.0237 acc 0.9924 | val loss 0.3438 acc 0.9141 F1 0.9137 | 7.8s+0.8s
+2026-12-07 12:57:14,966 ep  12 | train loss 0.0283 acc 0.9898 | val loss 0.3278 acc 0.9251 F1 0.9244 | 7.8s+0.8s
+2026-12-07 12:57:23,687 ep  13 | train loss 0.0406 acc 0.9878 | val loss 0.3077 acc 0.9309 F1 0.9303 | 7.9s+0.9s
+2026-12-07 12:57:32,388 ep  14 | train loss 0.0304 acc 0.9894 | val loss 0.3539 acc 0.9181 F1 0.9175 | 7.8s+0.9s
+2026-12-07 12:57:41,065 ep  15 | train loss 0.0331 acc 0.9900 | val loss 0.2658 acc 0.9297 F1 0.9297 | 7.8s+0.8s
+2026-12-07 12:57:49,772 ep  16 | train loss 0.0209 acc 0.9926 | val loss 0.3185 acc 0.9332 F1 0.9325 | 7.9s+0.9s
+2026-12-07 12:57:58,471 ep  17 | train loss 0.0275 acc 0.9907 | val loss 0.3152 acc 0.9309 F1 0.9306 | 7.9s+0.8s
+2026-12-07 12:58:07,204 ep  18 | train loss 0.0235 acc 0.9920 | val loss 0.2781 acc 0.9402 F1 0.9399 | 7.8s+0.8s *best
+2026-12-07 12:58:15,885 ep  19 | train loss 0.0161 acc 0.9947 | val loss 0.3704 acc 0.9245 F1 0.9238 | 7.8s+0.8s
+2026-12-07 12:58:24,579 ep  20 | train loss 0.0384 acc 0.9872 | val loss 0.3342 acc 0.9268 F1 0.9261 | 7.8s+0.8s
+2026-12-07 12:58:33,271 ep  21 | train loss 0.0374 acc 0.9876 | val loss 0.3014 acc 0.9292 F1 0.9287 | 7.8s+0.9s
+2026-12-07 12:58:41,950 ep  22 | train loss 0.0169 acc 0.9939 | val loss 0.2763 acc 0.9355 F1 0.9353 | 7.8s+0.8s
+2026-12-07 12:58:50,617 ep  23 | train loss 0.0107 acc 0.9967 | val loss 0.3583 acc 0.9379 F1 0.9379 | 7.8s+0.8s
+2026-12-07 12:58:59,319 ep  24 | train loss 0.0174 acc 0.9940 | val loss 0.3795 acc 0.9309 F1 0.9305 | 7.9s+0.8s
+2026-12-07 12:59:07,997 ep  25 | train loss 0.0263 acc 0.9925 | val loss 0.3030 acc 0.9350 F1 0.9343 | 7.8s+0.8s
+2026-12-07 12:59:16,664 ep  26 | train loss 0.0149 acc 0.9954 | val loss 0.3160 acc 0.9332 F1 0.9325 | 7.8s+0.8s
+2026-12-07 12:59:25,343 ep  27 | train loss 0.0186 acc 0.9938 | val loss 0.3984 acc 0.9233 F1 0.9228 | 7.8s+0.8s
+2026-12-07 12:59:34,049 ep  28 | train loss 0.0274 acc 0.9913 | val loss 0.3347 acc 0.9292 F1 0.9287 | 7.8s+0.9s
+2026-12-07 12:59:42,760 ep  29 | train loss 0.0189 acc 0.9940 | val loss 0.3370 acc 0.9367 F1 0.9360 | 7.8s+0.9s
+2026-12-07 12:59:51,523 ep  30 | train loss 0.0163 acc 0.9935 | val loss 0.3437 acc 0.9408 F1 0.9402 | 7.9s+0.9s *best
+2026-12-07 13:00:00,231 ep  31 | train loss 0.0133 acc 0.9965 | val loss 0.3675 acc 0.9384 F1 0.9379 | 7.9s+0.8s
+2026-12-07 13:00:08,927 ep  32 | train loss 0.0108 acc 0.9955 | val loss 0.3526 acc 0.9373 F1 0.9368 | 7.8s+0.9s
+2026-12-07 13:00:17,625 ep  33 | train loss 0.0169 acc 0.9955 | val loss 0.4140 acc 0.9262 F1 0.9257 | 7.8s+0.9s
+2026-12-07 13:00:26,298 ep  34 | train loss 0.0216 acc 0.9923 | val loss 0.3559 acc 0.9245 F1 0.9240 | 7.8s+0.8s
+2026-12-07 13:00:34,986 ep  35 | train loss 0.0155 acc 0.9957 | val loss 0.3885 acc 0.9321 F1 0.9322 | 7.8s+0.8s
+2026-12-07 13:00:43,677 ep  36 | train loss 0.0230 acc 0.9931 | val loss 0.3728 acc 0.9274 F1 0.9270 | 7.9s+0.8s
+2026-12-07 13:00:52,369 ep  37 | train loss 0.0127 acc 0.9960 | val loss 0.3503 acc 0.9361 F1 0.9354 | 7.9s+0.8s
+2026-12-07 13:01:01,102 ep  38 | train loss 0.0199 acc 0.9945 | val loss 0.3833 acc 0.9280 F1 0.9272 | 7.8s+0.9s
+2026-12-07 13:01:09,764 ep  39 | train loss 0.0106 acc 0.9968 | val loss 0.3463 acc 0.9344 F1 0.9340 | 7.8s+0.8s
+2026-12-07 13:01:18,424 ep  40 | train loss 0.0184 acc 0.9943 | val loss 0.3921 acc 0.9373 F1 0.9368 | 7.8s+0.8s
+2026-12-07 13:01:27,129 ep  41 | train loss 0.0246 acc 0.9920 | val loss 0.3663 acc 0.9257 F1 0.9256 | 7.8s+0.9s
+2026-12-07 13:01:35,858 ep  42 | train loss 0.0172 acc 0.9946 | val loss 0.3264 acc 0.9419 F1 0.9417 | 7.8s+0.8s *best
+2026-12-07 13:01:44,575 ep  43 | train loss 0.0073 acc 0.9977 | val loss 0.3088 acc 0.9425 F1 0.9422 | 7.8s+0.8s *best
+2026-12-07 13:01:53,282 ep  44 | train loss 0.0047 acc 0.9982 | val loss 0.3463 acc 0.9408 F1 0.9406 | 7.8s+0.9s
+2026-12-07 13:02:01,971 ep  45 | train loss 0.0077 acc 0.9982 | val loss 0.3675 acc 0.9384 F1 0.9383 | 7.8s+0.8s
+2026-12-07 13:02:10,649 ep  46 | train loss 0.0142 acc 0.9959 | val loss 0.3571 acc 0.9350 F1 0.9347 | 7.9s+0.8s
+2026-12-07 13:02:19,359 ep  47 | train loss 0.0275 acc 0.9901 | val loss 0.4104 acc 0.9216 F1 0.9218 | 7.9s+0.8s
+2026-12-07 13:02:28,080 ep  48 | train loss 0.0142 acc 0.9948 | val loss 0.3782 acc 0.9297 F1 0.9292 | 7.9s+0.8s
+2026-12-07 13:02:36,776 ep  49 | train loss 0.0112 acc 0.9965 | val loss 0.3363 acc 0.9361 F1 0.9359 | 7.9s+0.8s
+2026-12-07 13:02:45,456 ep  50 | train loss 0.0125 acc 0.9958 | val loss 0.4381 acc 0.9326 F1 0.9319 | 7.8s+0.8s
+2026-12-07 13:02:45,462 BN running_mean unchanged after training: {'bn1': False, 'layer3.1.bn2': False, 'layer4.1.bn2': False}
+2026-12-07 13:02:45,707 done: best ep 43 val macroF1 0.9422 acc 0.9425 | total 7.9 min | out=C:\project2_desktop\outputs\runs\20261207-125452_ps_full_ep50_s44_desktop
