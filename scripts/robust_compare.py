@@ -24,10 +24,16 @@ def main():
     ap.add_argument("--base", required=True)
     ap.add_argument("--new", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--base-match", help="base summary.csv에서 run 이름에 이 문자열이 들어간 것만 씀 (예: transfer_full_s, 여러 설정이 섞인 폴더용)")
+    ap.add_argument("--base-exclude", help="base에서 run 이름에 이 문자열이 들어간 것은 뺌 (예: _wd)")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     S = {k: pd.read_csv(Path(p) / "summary.csv") for k, p in [("base", a.base), ("new", a.new)]}
+    if a.base_match:
+        S["base"] = S["base"][S["base"]["run"].str.contains(a.base_match, regex=False)]
+    if a.base_exclude:
+        S["base"] = S["base"][~S["base"]["run"].str.contains(a.base_exclude, regex=False)]
     runs = {k: list(dict.fromkeys(s["run"])) for k, s in S.items()}
     assert len(runs["base"]) == len(runs["new"]) == 3
     rows = []
@@ -50,6 +56,7 @@ def main():
     g.to_csv(out / "robust_summary.csv")
     # jacket↔top 혼동 수
     P = {k: pd.read_csv(Path(p) / "pairs.csv") for k, p in [("base", a.base), ("new", a.new)]}
+    P = {k: p[p["run"].isin(runs[k])] for k, p in P.items()}
     jt = []
     for k, p in P.items():
         for (t, pr), name in [(("jacket", "top"), "j2t"), (("top", "jacket"), "t2j")]:

@@ -1,0 +1,11 @@
+[12:26:38] start ps_full_rot
+[12:34:30] done ps_full_rot: done: best ep 6 val macroF1 0.9337 acc 0.9338 | total 7.6 min | out=C:\project2\outputs\runs\20261207-122650_ps_full_rot_laptop
+[12:34:30] start ps_full_rot_s43
+[12:42:14] done ps_full_rot_s43: done: best ep 20 val macroF1 0.9395 acc 0.9396 | total 7.6 min | out=C:\project2\outputs\runs\20261207-123434_ps_full_rot_s43_laptop
+[12:42:14] start ps_full_rot_s44
+FAILED ps_full_rot_s44
+[12:48:17] done ps_full_rot_s44: ep  23 | train loss 0.0503 acc 0.9843 | val loss 0.2969 acc 0.9321 F1 0.9310 | 13.2s+0.9s
+[12:48:17] start ps_full_gray
+FAILED ps_full_gray
+[12:48:32] done ps_full_gray: run=20261207-124821_ps_full_gray_laptop gpu=NVIDIA GeForce RTX 5060 Laptop GPU trainable=11,179,077 train=8523 val=1722
+[12:48:32] start ps_full_gray_s43
