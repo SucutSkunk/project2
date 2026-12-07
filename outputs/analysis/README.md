@@ -27,6 +27,10 @@ run 비교, 오류 분석, VLM 결과 표가 있는 곳입니다. 모두 **Val�
 
 해석과 판단은 `docs/decisions.md`의 같은 STEP 기록에 있습니다.
 
+## 제출 후 개선 (사후 실험)
+
+제출(태그 `submission-2026-12-07`) 이후 작업은 `ps_` 접두어 폴더(`ps_<주제>/`)에 둡니다. 위 "먼저 볼 것" 표는 제출 시점의 최종본이며 바뀌지 않습니다. 사후 결과도 Val만 썼고, 기록은 `docs/post_submission.md`에 있습니다.
+
 ## 폴더별 내용
 
 ### `step4_scratch_laptop/` — STEP 4, 중간 비교

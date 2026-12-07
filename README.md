@@ -4,6 +4,8 @@
 
 > 모든 수치는 실제 실행 결과입니다. 의사결정 기록 전체는 `docs/decisions.md`, 결과 파일 위치는 `outputs/analysis/README.md`에 있습니다. 보고서에 쓰인 용어 설명은 [`docs/용어정리.md`](docs/용어정리.md)에 있습니다.
 
+> **제출 후 개선 (`post-submission` 브랜치):** 제출본은 태그 `submission-2026-12-07`입니다. 이후 11절 한계를 개선하려고 한 사후 실험은 [`docs/post_submission.md`](docs/post_submission.md)에 따로 기록하며, 1~11절의 제출 결과와 Test 결과는 바꾸지 않습니다.
+
 ## 목차
 1. 목적
 2. 데이터
