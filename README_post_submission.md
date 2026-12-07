@@ -16,9 +16,9 @@
 | 1 | 향후 과제: jacket 앞/뒷모습 | Train jacket·top 600장 블라인드 시점 태깅 | Train jacket 뒷모습 비율 0.130 (95% 0.092~0.168) vs Val 0.163 → "Train에 뒷모습이 적어서"는 지지 안 됨 | 수행함 (가설 지지 안 됨) |
 | 2 | 데이터: 분할 간 유사 상품 | Train과 유사도가 높은 Val 사진을 빼고 Macro F1 재계산 | 유사도 ≥ 0.95 (121장)를 빼면 최종 모델 −0.0027 (사전 기준 0.005 미만) | 일부 완화 |
 | 3 | 분석 도구: Grad-CAM | 최종 체크포인트로 그룹당 최대 20장 | STEP 8의 "jacket→top 오답의 jacket CAM이 가장 위쪽(0.354)"이 재현되지 않음 (0.463) | 일부 완화 (해석 하나가 재현 안 됨) |
-| 4 | 실험 설계: 조건 동시 변경 / 촬영 조건 | 회전만 / Grayscale만 따로 학습 (각 3 seed) | 진행 중 (데스크탑, 노트북에서 옮김) | - |
+| 4 | 실험 설계: 조건 동시 변경 / 촬영 조건 | 회전만 / Grayscale만 따로 학습 (각 3 seed) | 회전만 0.9361 (기준 0.9414 대비 −0.0053, 3 seed 모두 낮음) → 하락에 기여. Gray만 0.9403 (−0.0011) → 기여 안 함. 각 증강은 자기 변형의 하락을 3 seed 모두 줄임 | 해소 (조건 동시 변경) / 일부 완화 (촬영 조건) |
 | 5 | 실험 설계: best epoch | 최대 epoch 50 (3 seed) | 31~50 epoch 이득 +0.0026 / −0.0059 / +0.0020, 기준 0.003 이상인 seed 0개 → 30 epoch로 충분. 1~30 epoch는 기존 run과 완전히 같음 | 해소 |
-| 6 | 실험 설계: 반복 수 | Scratch·Full seed 5개로 확대 | 진행 중 (데스크탑, 노트북에서 옮김) | - |
+| 6 | 실험 설계: 반복 수 | Scratch·Full seed 5개로 확대 | Scratch 0.8868 ± 0.0027, Full 0.9395 ± 0.0029, 범위 겹치지 않음 → 결론 유지. Full 표준편차가 3 seed 0.0012보다 큼 | 일부 완화 |
 
 ## 1. Train 시점 분포 (사후 1)
 
@@ -53,6 +53,21 @@
 - 판단: STEP 8 해석 하나("jacket→top 오답의 jacket CAM은 목 뒤 칼라 부근")는 최종 체크포인트 수치로 뒷받침되지 않는다고 기록합니다. 주목 영역은 여전히 원인의 증거가 아닙니다.
 - 결과 파일: `outputs/analysis/ps_gradcam_final/summary.txt`
 
+## 4. 회전과 Grayscale 분리 (사후 4)
+
+- 질문: STEP 8에서 회전과 Grayscale을 함께 넣었더니 깨끗한 Val이 떨어졌습니다. 어느 쪽 때문일까?
+- 방법: 데스크탑 Full 설정에 회전 ±10°만, 또는 Grayscale p 0.1만 더해 각각 3 seed를 돌리고, 기존 데스크탑 Full 3 seed와 비교했습니다.
+
+| 설정 | 깨끗한 Val Macro F1 (3 seed) | 기준 대비 | 자기 변형에서의 하락 (기준 → 새 설정) |
+|---|---|---|---|
+| Full (기준) | 0.9414 ± 0.0012 | - | - |
+| 회전 ±10°만 | 0.9361 ± 0.0007 | −0.0053 | +10° 회전: −0.0551 → −0.0074 |
+| Grayscale만 | 0.9403 ± 0.0012 | −0.0011 | 회색조: −0.0552 → −0.0150 |
+
+- 판단: 사전 기준으로 **회전은 깨끗한 Val 하락에 기여하고, Grayscale은 기여하지 않습니다.** 두 증강 모두 자기 변형의 하락은 3 seed 모두 줄였습니다. 학습에 넣지 않은 변형에는 거의 효과가 없었습니다.
+- 덧붙임: 사후 6에서 Full의 seed 변동이 더 크게 나와(5 seed 0.9395 ± 0.0029), 회전의 하락 크기는 3 seed 기준보다 작을 수 있습니다. 다시 고른다면 "기본 증강 + Grayscale"이 후보지만, Val만으로 본 사후 판단이고 최종 모델은 바꾸지 않습니다.
+- 결과 파일: `outputs/analysis/ps_aug_split_desktop/seed_groups.md`, `outputs/analysis/ps_rot_desktop/`, `outputs/analysis/ps_gray_desktop/`
+
 ## 5. 최대 epoch 50 (사후 5)
 
 - 질문: 최종 run의 best가 마지막 epoch(30)였습니다. 더 학습했으면 나아졌을까?
@@ -68,9 +83,21 @@
 - 판단: 사전 기준(+0.003 이상인 seed 2개 이상)을 만족한 seed가 없어 **30 epoch로 충분했다**고 판단합니다. Val loss는 세 seed 모두 30 → 50 epoch에서 올랐습니다.
 - 결과 파일: `outputs/analysis/ps_ep50/overfit_metrics.csv`
 
-## 4·6. 진행 중
 
-데스크탑에서 학습 중입니다. 결과가 나오면 이 문서에 추가합니다.
+## 6. seed 5개 (사후 6)
+
+- 질문: Scratch는 seed 1개, Full은 3개로 비교했습니다. seed를 늘려도 "Full > Scratch"가 유지될까?
+- 방법: 데스크탑에서 Scratch를 seed 5개(42~46), Full을 seed 5개로 늘렸습니다.
+
+| 그룹 | Val Macro F1 | 범위 |
+|---|---|---|
+| Scratch 5 seed | 0.8868 ± 0.0027 | 0.8831~0.8901 |
+| Full 5 seed | 0.9395 ± 0.0029 | 0.9351~0.9424 |
+| Full 3 seed (제출 때) | 0.9414 ± 0.0012 | 0.9402~0.9424 |
+
+- 판단: 범위가 겹치지 않아 **결론은 유지됩니다**(간격 0.045). Full 평균은 3 → 5 seed에서 0.0019 낮아졌습니다(기록 기준 0.002에 조금 못 미침).
+- 새로 드러난 점: Full의 seed 간 표준편차가 0.0012 → 0.0029로 커졌습니다. 제출 때 3 seed로 본 0.002~0.003 크기의 차이는 seed 변동과 구분하기 어려울 수 있습니다.
+- 결과 파일: `outputs/analysis/ps_seeds5_desktop/seed_groups.md`
 
 ## 실행 방법
 
@@ -82,4 +109,5 @@
 | `scripts.ps_near_dup` | 유사 사진을 뺀 Val 민감도 분석 | 2 |
 | `scripts.gradcam --tag ps_gradcam_final` | 최종 체크포인트 Grad-CAM | 3 |
 | `scripts.train --config configs/ps_*.json` | 사후 4·5·6 학습 | 4~6 |
-| `outputs/ps_logs/run_queue_laptop.sh`, `run_queue_desktop.ps1` | 기기별 학습 대기열 | 3~6 |
+| `scripts.seed_summary`, `scripts.robust_compare --base-exclude _wd` | seed 요약, 강건성 쌍 비교 | 4·6 |
+| `outputs/ps_logs/run_queue_laptop.sh`, `run_queue_desktop.ps1`, `run_queue_desktop2.ps1` | 기기별 학습 대기열 | 3~6 |
