@@ -1,0 +1,52 @@
+## 공통 20장 일치율
+3명 모두 일치 0.85, A-B 0.85, A-C 0.95, B-C 0.85, 3명 모두 다름 1장
+| no | A | B | C | majority |
+|---|---|---|---|---|
+| 0 | front | front | front | front |
+| 1 | back | back | back | back |
+| 2 | front | front | front | front |
+| 3 | front | front | front | front |
+| 4 | back | back | back | back |
+| 5 | front | front | front | front |
+| 6 | front | front | front | front |
+| 7 | front | front | front | front |
+| 8 | front | back | front | front |
+| 9 | front | front | front | front |
+| 10 | front | front | front | front |
+| 11 | front | front | front | front |
+| 12 | front | front | front | front |
+| 13 | side | back | front | split |
+| 14 | front | front | front | front |
+| 15 | front | side | front | front |
+| 16 | back | back | back | back |
+| 17 | side | side | side | side |
+| 18 | front | front | front | front |
+| 19 | front | front | front | front |
+
+## Train 표본 vs Val 전체 (전체 태그)
+| cls | view | k_train | n_cls_train | share_train | ci95_lo_train | ci95_hi_train | k_val | n_cls_val | share_val |
+|---|---|---|---|---|---|---|---|---|---|
+| jacket | front | 243 | 300 | 0.8100 | 0.7656 | 0.8544 | 260 | 331 | 0.7855 |
+| jacket | back | 39 | 300 | 0.1300 | 0.0919 | 0.1681 | 54 | 331 | 0.1631 |
+| jacket | side | 11 | 300 | 0.0367 | 0.0154 | 0.0579 | 8 | 331 | 0.0242 |
+| jacket | detail | 7 | 300 | 0.0233 | 0.0063 | 0.0404 | 9 | 331 | 0.0272 |
+| top | front | 225 | 300 | 0.7500 | 0.7010 | 0.7990 | 236 | 343 | 0.6880 |
+| top | back | 63 | 300 | 0.2100 | 0.1639 | 0.2561 | 85 | 343 | 0.2478 |
+| top | side | 4 | 300 | 0.0133 | 0.0004 | 0.0263 | 7 | 343 | 0.0204 |
+| top | detail | 8 | 300 | 0.0267 | 0.0084 | 0.0449 | 15 | 343 | 0.0437 |
+
+## Train 표본 vs Val 전체 (unsure 제외)
+| cls | view | k_train | n_cls_train | share_train | ci95_lo_train | ci95_hi_train | k_val | n_cls_val | share_val |
+|---|---|---|---|---|---|---|---|---|---|
+| jacket | front | 235 | 276 | 0.8514 | 0.8095 | 0.8934 | 250 | 307 | 0.8143 |
+| jacket | back | 32 | 276 | 0.1159 | 0.0782 | 0.1537 | 46 | 307 | 0.1498 |
+| jacket | side | 5 | 276 | 0.0181 | 0.0024 | 0.0339 | 4 | 307 | 0.0130 |
+| jacket | detail | 4 | 276 | 0.0145 | 0.0004 | 0.0286 | 7 | 307 | 0.0228 |
+| top | front | 210 | 261 | 0.8046 | 0.7565 | 0.8527 | 220 | 290 | 0.7586 |
+| top | back | 42 | 261 | 0.1609 | 0.1163 | 0.2055 | 53 | 290 | 0.1828 |
+| top | side | 3 | 261 | 0.0115 | 0.0000 | 0.0244 | 5 | 290 | 0.0172 |
+| top | detail | 6 | 261 | 0.0230 | 0.0048 | 0.0412 | 12 | 290 | 0.0414 |
+
+## 사전 등록 판단 (전체 태그, back)
+- jacket: Train back 0.130 (95% 0.092~0.168, 39/300) vs Val 0.163 (54/331) → Train 구간이 Val 비율을 포함하거나 위 → 'Train에 적어서' 지지 안 됨
+- top: Train back 0.210 (95% 0.164~0.256, 63/300) vs Val 0.248 (85/343) → Train 구간이 Val 비율을 포함하거나 위 → 'Train에 적어서' 지지 안 됨
