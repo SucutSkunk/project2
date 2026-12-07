@@ -610,3 +610,9 @@ STEP 4~6 재현 예시 (`<run_dir>`은 `outputs/runs/` 아래 생성된 폴더):
 ```
 
 나머지 옵션(조건 태깅, VLM 단계별 실행)은 각 스크립트 맨 위 설명에 있습니다.
+
+**선택 과제: 결과 대시보드 (Streamlit).** 이 README의 결과(개요, Scratch vs Transfer, Val 오류 분석, 개선 실험, 최종 모델과 Test)를 페이지별로 보여줍니다. 수치는 커밋된 결과 파일에서 읽고, Test는 집계 지표만 보여줍니다. `fashion_dataset/`이 있으면 Val 오분류 사진을 로컬에서만 보여줍니다.
+
+```powershell
+.\.venv\Scripts\streamlit.exe run dashboard/streamlit_app.py
+```
