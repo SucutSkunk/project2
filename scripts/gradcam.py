@@ -5,8 +5,9 @@
   오답은 예측 클래스와 정답 클래스 CAM을 둘 다 그림
 - 보조 수치: CAM 질량 중 Padding 영역 비율, 세로 무게중심(0=위, 1=아래, 옷 영역 기준이 아니라 224 캔버스 기준)
 
-실행: python -m scripts.gradcam --run outputs/runs/<run> [--n 8]
-산출물: outputs/analysis/step8_gradcam/cam_stats.csv, summary.txt (수치) / outputs/samples/step8_gradcam/*.jpg (사진, Git 제외)
+실행: python -m scripts.gradcam --run outputs/runs/<run> [--n 8] [--tag step8_gradcam]
+  사후 3: python -m scripts.gradcam --run outputs/runs/20261204-112616_transfer_full_desktop --n 20 --tag ps_gradcam_final (데스크탑, 최종 체크포인트)
+산출물: outputs/analysis/<tag>/cam_stats.csv, summary.txt (수치) / outputs/samples/<tag>/*.jpg (사진, Git 제외)
 """
 import argparse
 from pathlib import Path
@@ -77,6 +78,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", default=str(ROOT / "outputs/runs/20261204-141933_transfer_full_laptop"))
     ap.add_argument("--n", type=int, default=8)
+    ap.add_argument("--tag", default="step8_gradcam", help="결과 폴더 이름 (outputs/analysis/<tag>, outputs/samples/<tag>)")
     args = ap.parse_args()
     run = Path(args.run)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -87,8 +89,8 @@ def main():
     pred = pd.read_csv(run / "val_predictions.csv")
     sel = select(pred, args.n)
 
-    out_a = ROOT / "outputs/analysis/step8_gradcam"
-    out_s = ROOT / "outputs/samples/step8_gradcam"
+    out_a = ROOT / "outputs/analysis" / args.tag
+    out_s = ROOT / "outputs/samples" / args.tag
     out_a.mkdir(parents=True, exist_ok=True)
     out_s.mkdir(parents=True, exist_ok=True)
     rows, panels = [], {}
